@@ -1,0 +1,1120 @@
+---
+import Base from '../../../layouts/Base.astro';
+
+/*
+  ORBIA — site do projeto (app de desktop em Tauri que conversa com as IAs já instaladas no PC).
+
+  Mundo visual tirado do próprio app, tema Roxo: fundo violeta quase preto, lilás #a98bf5 como
+  única cor de destaque, Sora na marca, Inter no texto, JetBrains Mono só em código. Clean, sem
+  decoração de fundo. O logo (Saturno com anel a -22°) abre o topo; o scroll põe as quatro IAs
+  em órbita e encolhe o planeta até ele virar o logo da tela inicial do app.
+  As "gravações" são a interface refeita em HTML a partir do canvas de rascunhos do projeto,
+  animadas com cursor, digitação e zoom de câmera. As capturas vêm do README do repositório.
+*/
+
+const BASE = import.meta.env.BASE_URL;
+const MIDIA = `${BASE}projetos/orbia`;
+const REPO = 'https://github.com/PirataZang/orbia';
+const RELEASE = `${REPO}/releases/latest`;
+const VERSAO = '1.2.0';
+const titulo = 'Orbia · converse com as IAs do seu computador';
+const descricao = 'App de desktop para Linux e Windows que acha o Ollama, o Claude Code, o Gemini CLI e o Codex instalados e abre a conversa numa tela de chat, sem chave de API e sem conta.';
+
+const ORBITA = ['Ollama', 'Claude Code', 'Gemini CLI', 'Codex'];
+
+const IAS = [
+  { nome: 'llama3.2-vision', fonte: 'Ollama', sub: 'Ollama · aceita imagens', letra: 'L', tags: ['aceita imagens', 'local'] },
+  { nome: 'qwen2.5-coder', fonte: 'Ollama', sub: 'Ollama', letra: 'Q', tags: ['local'] },
+  { nome: 'Claude', fonte: 'Claude Code', sub: 'Claude Code', letra: 'C', tags: ['aceita imagens', 'sua conta'] },
+  { nome: 'Codex', fonte: 'OpenAI Codex', sub: 'OpenAI Codex', letra: 'C', tags: ['aceita imagens', 'sua conta'] },
+];
+
+const TEMAS = [
+  { id: 'roxo', nome: 'Roxo', cor: 'oklch(0.72 0.16 292)' },
+  { id: 'azul', nome: 'Azul', cor: 'oklch(0.74 0.13 252)' },
+  { id: 'branco', nome: 'Branco', cor: 'oklch(0.97 0.004 285)' },
+  { id: 'preto', nome: 'Preto', cor: 'oklch(0.16 0 0)' },
+];
+
+const CAPITULOS = ['Anexa a foto', 'A resposta chega formatada', 'Copia o comando', 'Troca o tema'];
+
+const COMANDO = 'magick praia.jpg -resize 1920x1080^ \\\n  -gravity center -extent 1920x1080 fundo.jpg';
+
+const EXTRAS = [
+  ['Imagens', 'Entram pelo clipe, arrastando para a janela ou colando com Ctrl+V, nas IAs que aceitam imagem.'],
+  ['Menu /', 'Numa conversa com o Claude, digitar / lista as suas skills e comandos, com a descrição de cada um.'],
+  ['Raciocínio', 'Com o Claude e os modelos do Ollama que pensam, o raciocínio aparece recolhido acima da resposta.'],
+  ['Tela cheia', 'Clicar numa imagem da conversa abre ela ocupando a tela; as setas passam para as outras.'],
+];
+
+const CONFIG = [
+  ['Claude', 'Modelo e esforço padrão, de low a max. Uma instrução extra só para as conversas no Orbia. Skills, plugins, MCPs e as regras do ~/.claude/CLAUDE.md. As mudanças valem também no terminal, e o Orbia guarda uma cópia .bak antes de salvar um arquivo.'],
+  ['Ollama', 'Detalhes de cada modelo, pensar antes de responder (com níveis no gpt-oss), instrução de sistema, temperatura e tamanho do contexto. Nas opções avançadas: tamanho máximo da resposta, tempo na memória, semente, top-k, top-p, min-p, penalidade de repetição e resposta em JSON.'],
+  ['Codex', 'Esforço padrão. O Codex roda em sandbox somente leitura.'],
+];
+
+const DADOS = [
+  'Cada conversa é um arquivo JSON na pasta de dados do app e só some quando você apaga.',
+  'Os CLIs rodam numa pasta vazia, uma por conversa, nunca na sua pasta pessoal. As imagens anexadas são copiadas para lá.',
+  'O Claude Code e o Gemini rodam no modo padrão, que recusa sozinho as ações que pediriam aprovação.',
+  'Com o Ollama, tudo fica no computador. Com Claude Code, Gemini CLI e Codex, a mensagem vai para a conta que você já usa no terminal.',
+  'Toda resposta passa pelo DOMPurify antes de virar HTML, e a CSP do app bloqueia scripts e imagens de fora.',
+];
+
+const STACK = [
+  ['Janela', 'Tauri 2, com o navegador que já vem no sistema: WebView2 no Windows, WebKitGTK no Linux.'],
+  ['Backend', 'Rust. Acha os binários, roda cada CLI com lista de argumentos (nunca por um shell) e repassa a saída linha a linha.'],
+  ['Tela', 'TypeScript sem framework, Vite, marked e DOMPurify.'],
+  ['Fontes', 'Sora, Inter e JetBrains Mono, embutidas no app. Nada é carregado da internet.'],
+];
+
+const CAPTURAS = [
+  { src: 'conversa.webp', w: 1280, h: 900, alt: 'Conversa com o llama3.2-vision no tema Roxo: uma foto de praia anexada, a resposta em Markdown e um bloco de código bash', leg: 'Conversa com o llama3.2-vision, com foto anexada e bloco de código.' },
+  { src: 'inicio.webp', w: 1280, h: 800, alt: 'Primeira abertura: cartões com as IAs encontradas e as etiquetas aceita imagens, local e sua conta', leg: 'Primeira abertura: escolha com quem conversar.' },
+  { src: 'vazio.webp', w: 1280, h: 800, alt: 'Tela sem nenhuma IA: dois passos para instalar o Ollama e baixar um modelo, com os comandos para copiar', leg: 'Nenhuma IA ainda: os comandos para instalar o Ollama já vêm prontos.' },
+];
+
+const ICO = {
+  mais: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  recarrega: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>',
+  clipe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>',
+  copia: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  certo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  seta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  baixar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+};
+
+const praia = `<svg class="praia" viewBox="0 0 220 140" aria-hidden="true"><rect width="220" height="140" fill="oklch(0.78 0.08 60)"/><rect width="220" height="62" fill="oklch(0.83 0.07 75)"/><circle cx="150" cy="66" r="18" fill="oklch(0.92 0.1 85)"/><rect y="70" width="220" height="34" fill="oklch(0.55 0.08 230)"/><rect y="104" width="220" height="36" fill="oklch(0.82 0.05 80)"/></svg>`;
+---
+
+<Base title={titulo} description={descricao}>
+  <Fragment slot="head">
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:image" content={`${MIDIA}/og.jpg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0f0d15" />
+    <link rel="icon" type="image/svg+xml" href={`${MIDIA}/icone.svg`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@500;600&display=swap" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('rm');
+    </script>
+  </Fragment>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ob-logo" viewBox="0 0 100 100">
+    <g transform="rotate(-22 50 50)" fill="none" stroke-linecap="round">
+      <path d="M8 50 A42 13 0 0 1 92 50" style="stroke:currentColor" stroke-width="6" />
+      <circle cx="50" cy="50" r="22" style="fill:currentColor" />
+      <path d="M92 50 A42 13 0 0 1 8 50" style="stroke:var(--furo)" stroke-width="14" />
+      <path d="M92 50 A42 13 0 0 1 8 50" style="stroke:currentColor" stroke-width="6" />
+    </g>
+  </symbol>
+</svg>
+
+<div class="ob">
+  <header class="nav">
+    <nav class="nav-in" aria-label="Seções">
+      <a class="marca" href="#topo"><svg class="lg" aria-hidden="true"><use href="#ob-logo" /></svg>orbia</a>
+      <div class="nav-links">
+        <a href="#conversa">Conversa</a>
+        <a href="#capturas">Capturas</a>
+        <a href="#temas">Temas</a>
+        <a href="#baixar">Baixar</a>
+      </div>
+      <div class="nav-acoes">
+        <a class="lnk" href={BASE}>portfólio</a>
+        <a class="btn btn-sm" href={REPO} target="_blank" rel="noopener">Código</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TOPO: planeta, órbita e a janela que abre -->
+    <section id="topo" class="hero" data-hero>
+      <div class="pin">
+        <div class="astro" data-astro aria-hidden="true">
+          <svg class="orbita" viewBox="-400 -200 800 400" data-orbita>
+            <g transform="rotate(-22)"><ellipse rx="312" ry="97" pathLength="1" /></g>
+          </svg>
+          <svg class="planeta"><use href="#ob-logo" /></svg>
+          <svg class="orbita frente" viewBox="-400 -200 800 400">
+            <g transform="rotate(-22)"><path d="M312 0 A312 97 0 0 1 -312 0" pathLength="1" /></g>
+          </svg>
+        </div>
+        <ul class="chips" aria-hidden="true">
+          {ORBITA.map((n) => <li class="chip-o" data-chip>{n}</li>)}
+        </ul>
+
+        <div class="hero-txt" data-titulo>
+          <h1>orbia</h1>
+          <p class="lead">Converse com as IAs que já estão instaladas no seu computador.</p>
+          <p class="sub">App de desktop para Linux e Windows. Acha o Ollama, o Claude Code, o Gemini CLI e o Codex sozinho, sem chave de API e sem conta.</p>
+          <div class="acoes">
+            <a class="btn btn-pri" href={RELEASE} target="_blank" rel="noopener"><Fragment set:html={ICO.baixar} />Baixar a versão {VERSAO}</a>
+            <a class="btn" href={REPO} target="_blank" rel="noopener">Ver o código</a>
+          </div>
+        </div>
+
+        <div class="hero-app" data-hero-app aria-hidden="true">
+          <div class="app" data-tema="roxo">
+            <div class="cam">
+              <aside class="lado">
+                <div class="lado-marca"><svg class="lg"><use href="#ob-logo" /></svg><span>orbia</span></div>
+                <div class="grupo">
+                  <div class="grupo-t"><span>IAS NO PC</span><i class="ico" set:html={ICO.recarrega} /></div>
+                  {IAS.map((ia) => (
+                    <div class="ia"><span class="ponto" /><span class="ia-txt"><b>{ia.nome}</b><small>{ia.sub}</small></span></div>
+                  ))}
+                </div>
+                <div class="grupo">
+                  <div class="grupo-t"><span>CONVERSAS</span></div>
+                  <p class="vazio-txt">Nenhuma ainda. Elas aparecem aqui.</p>
+                </div>
+              </aside>
+              <div class="principal ini">
+                <svg class="ini-logo" data-ini-logo><use href="#ob-logo" /></svg>
+                <p class="ini-h">Com qual IA você quer conversar?</p>
+                <p class="ini-s">Encontramos 4 no seu computador.</p>
+                <div class="ini-cards">
+                  {IAS.map((ia) => (
+                    <div class="ini-card" data-ini-card>
+                      <span class="ini-cab"><span class="letra">{ia.letra}</span><span class="ia-txt"><b>{ia.nome}</b><small>{ia.fonte}</small></span></span>
+                      <span class="tags">{ia.tags.map((t) => <span>{t}</span>)}</span>
+                    </div>
+                  ))}
+                </div>
+                <p class="ini-pe"><u>Gemini CLI</u> não foi encontrado. O link mostra como instalar.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="legenda" data-leg="a">Ao abrir, ele procura o que já está instalado. Cada modelo baixado no Ollama vira um item, e o Claude Code, o Gemini CLI e o Codex entram quando o comando existe e já está logado.</p>
+        <p class="legenda" data-leg="b">Depois é só escolher com quem conversar. Por baixo, o Orbia roda os mesmos comandos que você rodaria no terminal.</p>
+      </div>
+    </section>
+
+    <!-- PROPÓSITO: terminal × Orbia -->
+    <section id="terminal" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>A mesma resposta, sem asteriscos na tela.</h2>
+          <p>No terminal, o Ollama e o Claude Code respondem em Markdown cru: <code>**</code>, <code>#</code> e crases aparecem do jeito que foram escritos, e imagem não entra. O Orbia roda os mesmos comandos e mostra a resposta formatada.</p>
+        </header>
+
+        <div class="compara" data-compara style="--x:50%" data-rv>
+          <div class="pane term" aria-hidden="true">
+            <span class="pane-tag">terminal</span>
+            <pre><span class="pr">$</span> ollama run llama3.2-vision
+<span class="pr">&gt;&gt;&gt;</span> Me passa um comando pra deixar ela em 1920x1080
+
+## Redimensionar
+
+Com o **ImageMagick**, este comando corta pelo
+centro sem distorcer:
+
+```bash
+magick praia.jpg -resize 1920x1080^ \
+  -gravity center -extent 1920x1080 fundo.jpg
+```
+
+O `^` faz a imagem cobrir a tela inteira antes do corte.</pre>
+          </div>
+          <div class="pane orb" aria-hidden="true">
+            <span class="pane-tag">orbia</span>
+            <div class="orb-in">
+              <div class="bal">Me passa um comando pra deixar ela em 1920x1080</div>
+              <h3>Redimensionar</h3>
+              <p>Com o <b>ImageMagick</b>, este comando corta pelo centro sem distorcer:</p>
+              <div class="cod"><div class="cod-t"><span>bash</span><span class="cod-b"><i class="ico" set:html={ICO.copia} />Copiar</span></div><pre>{COMANDO}</pre></div>
+              <p>O <code class="inl">^</code> faz a imagem cobrir a tela inteira antes do corte.</p>
+            </div>
+          </div>
+          <input class="faixa-in" type="range" min="0" max="100" value="50" aria-label="Divisória: à esquerda o terminal, à direita o Orbia" data-faixa />
+          <div class="divisor" aria-hidden="true"><span class="alca"><i></i><i></i></span></div>
+        </div>
+        <p class="dica" data-rv>Arraste a divisória para comparar.</p>
+      </div>
+    </section>
+
+    <!-- CONVERSA: a cena animada -->
+    <section id="conversa" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>Uma conversa, do anexo ao código copiado.</h2>
+          <p>A janela abaixo é a interface do Orbia refeita para esta página. Ela se mexe sozinha enquanto está na tela. O botão Copiar copia o comando de verdade, e os pontos no topo trocam o tema.</p>
+        </header>
+
+        <figure class="cena" data-rv>
+          <div class="palco" data-palco>
+            <div class="app" data-tema="roxo" data-cena>
+              <div class="cam" data-cam>
+                <aside class="lado">
+                  <div class="lado-marca"><svg class="lg" aria-hidden="true"><use href="#ob-logo" /></svg><span>orbia</span></div>
+                  <span class="nova" aria-hidden="true"><i class="ico" set:html={ICO.mais} />Nova conversa</span>
+                  <div class="grupo" aria-hidden="true">
+                    <div class="grupo-t"><span>IAS NO PC</span><i class="ico" set:html={ICO.recarrega} /></div>
+                    {IAS.map((ia, i) => (
+                      <div class:list={['ia', { on: i === 0 }]}><span class="ponto" /><span class="ia-txt"><b>{ia.nome}</b><small>{ia.sub}</small></span></div>
+                    ))}
+                  </div>
+                  <div class="grupo" aria-hidden="true">
+                    <div class="grupo-t"><span>CONVERSAS</span></div>
+                    <div class="conv on"><span>Foto da praia</span><small>hoje</small></div>
+                    <div class="conv"><span>Script de backup</span><small>ontem</small></div>
+                    <div class="conv"><span>Resumo do artigo</span><small>dom</small></div>
+                  </div>
+                </aside>
+                <div class="principal">
+                  <div class="topo-app">
+                    <div class="topo-id"><b>llama3.2-vision</b><span class="pilula">Ollama · roda no seu PC</span></div>
+                    <div class="temas" role="group" aria-label="Tema da janela">
+                      {TEMAS.map((t, i) => (
+                        <button type="button" class="tema" data-t={t.id} aria-label={`Tema ${t.nome}`} aria-pressed={i === 0 ? 'true' : 'false'} style={`--c:${t.cor}`}></button>
+                      ))}
+                    </div>
+                  </div>
+                  <div class="msgs" data-msgs>
+                    <div class="col">
+                      <div class="m u" data-m><Fragment set:html={praia} /><div class="bal">O que tem nessa foto? Dá pra usar de fundo de tela?</div></div>
+                      <div class="m r" data-m>
+                        <h4><span data-s>Uma praia no fim da tarde</span></h4>
+                        <ul>
+                          <li><span data-s>Sol baixo, perto do horizonte, com o céu em tons de laranja.</span></li>
+                          <li><span data-s>Mar calmo, numa faixa azul que divide a imagem ao meio.</span></li>
+                          <li><span data-s>Areia clara na parte de baixo, sem pessoas.</span></li>
+                        </ul>
+                        <p><b data-s>Como fundo de tela:</b> <span data-s>funciona bem. A metade de cima é lisa, então os ícones ficam legíveis. Só confira se ela tem pelo menos 1920 × 1080.</span></p>
+                      </div>
+                      <div class="m u" data-m><div class="bal">Me passa um comando pra deixar ela em 1920x1080</div></div>
+                      <div class="m r" data-m>
+                        <p><span data-s>Com o ImageMagick, este comando corta pelo centro sem distorcer:</span></p>
+                        <div class="cod" data-cod>
+                          <div class="cod-t"><span>bash</span><button type="button" class="cod-b" data-copiar data-cmd={COMANDO}><i class="ico" set:html={ICO.copia} /><span>Copiar</span></button></div>
+                          <pre><span data-s>{COMANDO}</span></pre>
+                        </div>
+                        <p><span data-s>O</span> <code class="inl" data-s>^</code> <span data-s>faz a imagem cobrir a tela inteira antes do corte.</span></p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="comp" aria-hidden="true">
+                    <div class="comp-caixa">
+                      <span class="clip" data-clip><i class="ico" set:html={ICO.clipe} /></span>
+                      <span class="anexo" data-anexo><Fragment set:html={praia} /></span>
+                      <span class="campo" data-campo></span>
+                      <span class="enviar" data-enviar><i class="ico" set:html={ICO.seta} /></span>
+                    </div>
+                    <small>Enter envia · Shift+Enter quebra a linha · tudo roda no seu computador</small>
+                  </div>
+                </div>
+                <span class="cursor" data-cursor aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" /></svg></span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="controle">
+            <ol class="caps" data-caps>
+              {CAPITULOS.map((c) => <li>{c}</li>)}
+            </ol>
+            <div class="ctl-btns">
+              <button type="button" class="btn btn-sm" data-pausa aria-pressed="false">Pausar</button>
+              <button type="button" class="btn btn-sm" data-recomeca>Recomeçar</button>
+            </div>
+          </figcaption>
+        </figure>
+
+        <dl class="extras" data-rv>
+          {EXTRAS.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}
+        </dl>
+      </div>
+    </section>
+
+    <!-- CAPTURAS reais do README -->
+    <section id="capturas" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>As capturas do repositório.</h2>
+          <p>Conversas de exemplo, as mesmas do README. Clique numa imagem para ver em tela cheia; outro clique mostra o tamanho real.</p>
+        </header>
+        <div class="galeria">
+          {CAPTURAS.map((c, i) => (
+            <figure class:list={['foto', { grande: i === 0 }]} data-rv>
+              <button type="button" class="foto-btn" data-abre={i} aria-label={`Abrir em tela cheia: ${c.leg}`}>
+                <img src={`${MIDIA}/${c.src}`} alt={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" />
+              </button>
+              <figcaption>{c.leg}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+      <dialog class="tela-cheia" data-dialogo aria-label="Captura em tela cheia">
+        <img data-dialogo-img src={`${MIDIA}/${CAPTURAS[0].src}`} alt={CAPTURAS[0].alt} />
+        <form method="dialog"><button class="btn btn-sm fecha">Fechar</button></form>
+      </dialog>
+    </section>
+
+    <!-- TEMAS: a captura dos quatro, com zoom por quadrante -->
+    <section id="temas" class="sec">
+      <div class="caixa temas-in">
+        <header class="cab" data-rv>
+          <h2>Quatro temas.</h2>
+          <p>Roxo é o padrão. Azul segue a mesma estrutura puxada para o azul, Branco é para usar de dia e Preto usa cinzas sem cor nenhuma. A troca fica na engrenagem, e o app lembra a escolha.</p>
+          <div class="temas-btns" role="group" aria-label="Aproximar um tema" data-temas-btns>
+            {TEMAS.map((t, i) => (
+              <button type="button" data-q={i} aria-pressed="false"><span class="bola" style={`--c:${t.cor}`}></span>{t.nome}</button>
+            ))}
+            <button type="button" data-q="-1" aria-pressed="true">Os quatro</button>
+          </div>
+        </header>
+        <figure class="temas-fig" data-rv>
+          <div class="temas-janela"><img src={`${MIDIA}/temas.webp`} alt="A mesma conversa nos temas Roxo, Azul, Branco e Preto" width="1280" height="900" loading="lazy" data-temas-img /></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- CONFIGURAÇÕES -->
+    <section id="configuracoes" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>Configurações de cada IA.</h2>
+          <p>A engrenagem abre as configurações da IA da conversa atual. Ao trocar de IA na barra lateral, a tela troca junto.</p>
+        </header>
+        <dl class="config" data-rv>
+          {CONFIG.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}
+        </dl>
+        <p class="nota-cmd" data-rv>Durante a conversa, o botão <kbd>⌘</kbd> ao lado do clipe troca o modelo e o esforço daquela conversa e roda <code>/compact</code> e <code>/context</code> com um clique. Com o Claude, o rodapé da barra lateral mostra quanto do plano já foi usado na sessão e na semana.</p>
+      </div>
+    </section>
+
+    <!-- DADOS -->
+    <section id="dados" class="sec">
+      <div class="caixa dados-in">
+        <header class="cab" data-rv>
+          <h2>Seus arquivos ficam com você.</h2>
+          <p>O Orbia não pede chave de API nem conta e não muda a configuração de nenhuma ferramenta por conta própria.</p>
+        </header>
+        <ul class="dados" data-rv>
+          {DADOS.map((d) => <li>{d}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <!-- BAIXAR -->
+    <section id="baixar" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <svg class="baixar-logo" aria-hidden="true"><use href="#ob-logo" /></svg>
+          <h2>Baixe e abra, sem instalador.</h2>
+          <p>A versão {VERSAO} tem um AppImage para Linux e um .exe para Windows, gerados pelo GitHub Actions a cada tag.</p>
+        </header>
+        <div class="sistemas" data-rv>
+          <div>
+            <h3>Linux</h3>
+            <p>Baixe o <code>.AppImage</code>, marque como executável (botão direito, Propriedades, Permitir executar como programa) e abra com dois cliques. Roda no Ubuntu 22.04 ou mais novo.</p>
+          </div>
+          <div>
+            <h3>Windows 10 e 11</h3>
+            <p>Baixe o <code>.exe</code> e abra. Na primeira vez o Windows avisa que o app não tem assinatura digital: clique em Mais informações e depois em Executar assim mesmo.</p>
+          </div>
+        </div>
+        <div class="acoes centro" data-rv>
+          <a class="btn btn-pri" href={RELEASE} target="_blank" rel="noopener"><Fragment set:html={ICO.baixar} />Ir para a versão {VERSAO}</a>
+          <a class="btn" href={REPO} target="_blank" rel="noopener">Código no GitHub</a>
+        </div>
+        <dl class="stack" data-rv>
+          {STACK.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="caixa rodape-in">
+      <span><svg class="lg" aria-hidden="true"><use href="#ob-logo" /></svg>Orbia · por Igor Fronza</span>
+      <span>As capturas usam conversas de exemplo.</span>
+      <span><a class="lnk" href={BASE}>← voltar ao portfólio</a></span>
+    </div>
+  </footer>
+</div>
+
+<style is:global>
+  .ob {
+    --bg: oklch(0.14 0.016 292);
+    --bg2: oklch(0.175 0.018 292);
+    --raise: oklch(0.225 0.024 292);
+    --line: oklch(0.32 0.03 292 / 0.6);
+    --tx: oklch(0.95 0.008 292);
+    --tx2: oklch(0.8 0.022 292);
+    --tx3: oklch(0.7 0.025 292);
+    --ac: oklch(0.72 0.16 292);
+    --ac2: oklch(0.82 0.11 292);
+    --ac-s: oklch(0.72 0.16 292 / 0.16);
+    --furo: var(--bg);
+    --suave: cubic-bezier(.16, 1, .3, 1);
+    --io: cubic-bezier(.65, 0, .35, 1);
+    background: var(--bg);
+    color: var(--tx);
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  html { background: oklch(0.14 0.016 292); scroll-behavior: smooth; scrollbar-color: oklch(0.36 0.04 292) oklch(0.14 0.016 292); }
+  .ob ::selection { background: oklch(0.72 0.16 292 / .38); color: #fff; }
+  .ob :focus-visible { outline: 2px solid var(--ac2); outline-offset: 3px; border-radius: 6px; }
+  .ob a { color: inherit; text-underline-offset: 4px; }
+  .ob h1, .ob h2, .ob h3 { font-family: Sora, Inter, sans-serif; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; margin: 0; }
+  .ob p { margin: 0; text-wrap: pretty; }
+  .ob code, .ob kbd, .ob pre { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .ob code:not(pre code), .ob kbd { font-size: .86em; padding: .1em .4em; border-radius: 6px; background: var(--raise); color: var(--tx); }
+  .ob .ico { display: inline-grid; }
+  .ob .ico svg, .ob .btn svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ob .lg { width: 1.4em; height: 1.4em; color: var(--ac); flex: none; }
+  .caixa { width: min(1160px, 100% - 40px); margin-inline: auto; }
+
+  /* botões */
+  .ob .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--tx); font: 500 16px/1 Inter, sans-serif; text-decoration: none; cursor: pointer; transition: background-color .25s, border-color .25s, transform .25s var(--suave); }
+  .ob .btn:hover { background: var(--raise); border-color: oklch(0.42 0.04 292); }
+  .ob .btn:active { transform: translateY(1px) scale(.98); }
+  .ob .btn-pri { background: var(--ac); border-color: var(--ac); color: oklch(0.16 0.03 292); font-weight: 600; }
+  .ob .btn-pri:hover { background: var(--ac2); border-color: var(--ac2); }
+  .ob .btn-sm { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .ob .lnk { color: var(--tx2); text-decoration: none; }
+  .ob .lnk:hover { color: var(--tx); text-decoration: underline; }
+
+  /* nav */
+  .nav { position: fixed; inset: 0 0 auto; z-index: 30; background: oklch(0.14 0.016 292 / .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid oklch(0.32 0.03 292 / .35); }
+  .nav-in { width: min(1160px, 100% - 40px); margin-inline: auto; height: 64px; display: flex; align-items: center; gap: 28px; }
+  .marca { display: inline-flex; align-items: center; gap: 10px; font: 600 20px/1 Sora, sans-serif; letter-spacing: -0.02em; text-decoration: none; --furo: oklch(0.14 0.016 292); }
+  .nav-links { display: flex; gap: 22px; margin-right: auto; font-size: 15px; }
+  .nav-links a { color: var(--tx2); text-decoration: none; padding: 10px 0; }
+  .nav-links a:hover { color: var(--tx); }
+  .nav-acoes { display: flex; align-items: center; gap: 18px; font-size: 15px; }
+  @media (max-width: 760px) { .nav-links { display: none; } .nav-acoes { margin-left: auto; } }
+
+  /* ---------- topo ---------- */
+  .hero { position: relative; padding: 120px 0 80px; }
+  .pin { position: relative; display: flex; flex-direction: column; align-items: center; gap: 36px; }
+  .astro { position: relative; width: min(60vw, 340px); aspect-ratio: 1; --furo: var(--bg); }
+  .planeta { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--ac); z-index: 2; }
+  .orbita { position: absolute; left: 50%; top: 50%; width: 200%; height: 100%; translate: -50% -50%; overflow: visible; pointer-events: none; z-index: 1; }
+  .orbita.frente { z-index: 3; }
+  .orbita ellipse, .orbita path { fill: none; stroke: oklch(0.72 0.16 292 / .28); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--d, 1)); }
+  .chips { list-style: none; margin: 0; padding: 0; display: none; }
+  .hero-txt { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; max-width: 40rem; padding-inline: 20px; }
+  .hero-txt h1 { font-size: clamp(64px, 11vw, 112px); line-height: .95; letter-spacing: -0.04em; }
+  .hero-txt .lead { font-size: clamp(19px, 2.2vw, 23px); color: var(--tx); line-height: 1.4; }
+  .hero-txt .sub { color: var(--tx2); max-width: 36rem; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 8px; justify-content: center; }
+  .hero-app, .legenda { display: none; }
+
+  /* com JS e movimento: o topo vira um palco fixo controlado pelo scroll */
+  .js:not(.rm) .hero { height: 440svh; padding: 0; }
+  .js:not(.rm) .pin { position: sticky; top: 0; height: 100svh; overflow: hidden; display: block; }
+  .js:not(.rm) .astro { position: absolute; left: 0; top: 0; width: 400px; translate: none; transform-origin: 0 0; will-change: transform; z-index: 5; }
+  .js:not(.rm) .chips { display: block; }
+  .js:not(.rm) .chip-o { position: absolute; left: 0; top: 0; padding: 8px 16px; border-radius: 999px; background: var(--raise); border: 1px solid var(--line); color: var(--tx); font-size: 15px; font-weight: 500; white-space: nowrap; opacity: 0; will-change: transform, opacity; }
+  .js:not(.rm) .hero-txt { position: absolute; left: 50%; top: calc(var(--cy, 38svh) + var(--S, 300px) / 2 + 28px); translate: -50% 0; width: min(40rem, 100% - 40px); padding: 0; z-index: 6; }
+  .js:not(.rm) .hero-app { display: block; position: absolute; left: 50%; top: 80px; width: var(--app-w); height: var(--app-h); translate: -50% 0; opacity: 0; z-index: 4; }
+  .js:not(.rm) .hero-app .app { position: absolute; left: 0; top: 0; transform: scale(var(--k, 1)); transform-origin: 0 0; box-shadow: 0 30px 80px -20px oklch(0.05 0.02 292 / .8); }
+  .js:not(.rm) .legenda { display: block; position: absolute; left: 50%; bottom: max(24px, 4svh); translate: -50% 0; width: min(44rem, 100% - 40px); text-align: center; color: var(--tx2); font-size: 18px; line-height: 1.55; opacity: 0; z-index: 6; }
+  .js:not(.rm) [data-ini-logo] { opacity: 0; }
+  .js:not(.rm) [data-ini-card] { opacity: 0; }
+
+  /* ---------- janela do app (recriada do canvas de rascunhos) ---------- */
+  .app {
+    --a-bg: oklch(0.175 0.018 292); --a-side: oklch(0.155 0.018 292); --a-raise: oklch(0.225 0.024 292);
+    --a-line: oklch(0.32 0.03 292 / 0.55); --a-tx: oklch(0.95 0.008 292); --a-mu: oklch(0.72 0.025 292); --a-fa: oklch(0.62 0.025 292);
+    --a-ac: oklch(0.72 0.16 292); --a-acs: oklch(0.72 0.16 292 / 0.16); --a-user: oklch(0.27 0.05 292); --a-code: oklch(0.135 0.014 292);
+    position: relative; width: 1180px; height: 740px; border-radius: 18px; overflow: hidden; border: 1px solid var(--a-line);
+    background: var(--a-bg); color: var(--a-tx); font: 14px/1.6 Inter, sans-serif; text-align: left;
+  }
+  .app[data-tema="azul"] { --a-bg: oklch(0.175 0.018 252); --a-side: oklch(0.155 0.018 252); --a-raise: oklch(0.225 0.024 252); --a-line: oklch(0.32 0.03 252 / 0.55); --a-tx: oklch(0.95 0.008 252); --a-mu: oklch(0.72 0.025 252); --a-fa: oklch(0.62 0.025 252); --a-ac: oklch(0.74 0.13 252); --a-acs: oklch(0.74 0.13 252 / 0.16); --a-user: oklch(0.27 0.05 252); --a-code: oklch(0.135 0.014 252); }
+  .app[data-tema="branco"] { --a-bg: oklch(0.995 0.002 285); --a-side: oklch(0.965 0.005 285); --a-raise: oklch(1 0 0); --a-line: oklch(0.88 0.008 285); --a-tx: oklch(0.22 0.012 285); --a-mu: oklch(0.46 0.014 285); --a-fa: oklch(0.52 0.012 285); --a-ac: oklch(0.25 0.015 285); --a-acs: oklch(0.25 0.015 285 / 0.07); --a-user: oklch(0.945 0.008 285); --a-code: oklch(0.97 0.004 285); }
+  .app[data-tema="preto"] { --a-bg: oklch(0.16 0 0); --a-side: oklch(0.135 0 0); --a-raise: oklch(0.215 0 0); --a-line: oklch(0.31 0 0 / 0.6); --a-tx: oklch(0.95 0 0); --a-mu: oklch(0.72 0 0); --a-fa: oklch(0.62 0 0); --a-ac: oklch(0.93 0 0); --a-acs: oklch(0.93 0 0 / 0.1); --a-user: oklch(0.25 0 0); --a-code: oklch(0.12 0 0); }
+  .app, .app .lado, .app .nova, .app .ia, .app .conv, .app .pilula, .app .bal, .app .cod, .app .cod-t, .app .comp-caixa, .app .inl, .app .enviar, .app .ini-card, .app .letra, .app .tags span, .app .topo-app { transition: background-color .5s ease, border-color .5s ease, color .5s ease; }
+  .app .cam { position: absolute; inset: 0; display: flex; transform-origin: 0 0; transition: transform 1.15s var(--io), opacity .4s ease; }
+  .app .cam.some { opacity: 0; }
+  .app .ico svg { width: 15px; height: 15px; }
+  .app .lado { width: 264px; flex: none; box-sizing: border-box; padding: 18px 14px; display: flex; flex-direction: column; gap: 20px; background: var(--a-side); border-right: 1px solid var(--a-line); --furo: var(--a-side); }
+  .app .lado-marca { display: flex; align-items: center; gap: 10px; padding: 2px 6px; font: 600 19px/1 Sora, sans-serif; letter-spacing: -0.02em; }
+  .app .lado-marca .lg { width: 28px; height: 28px; color: var(--a-ac); transition: color .5s; }
+  .app .nova { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--a-line); background: var(--a-raise); font-weight: 500; }
+  .app .grupo { display: flex; flex-direction: column; gap: 2px; }
+  .app .grupo-t { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 6px; font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--a-fa); }
+  .app .ia { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 10px; }
+  .app .ia.on { background: var(--a-acs); }
+  .app .ponto { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--a-fa); box-sizing: border-box; flex: none; }
+  .app .ia.on .ponto { background: var(--a-ac); border-color: var(--a-ac); }
+  .app .ia-txt { display: flex; flex-direction: column; line-height: 1.25; }
+  .app .ia-txt b { font-weight: 500; }
+  .app .ia-txt small { font-size: 12px; color: var(--a-mu); }
+  .app .conv { display: flex; justify-content: space-between; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 8px; color: var(--a-mu); }
+  .app .conv.on { background: var(--a-raise); color: var(--a-tx); }
+  .app .conv small, .app .vazio-txt { font-size: 12px; color: var(--a-fa); }
+  .app .vazio-txt { padding: 0 8px; font-size: 13px; }
+  .app .principal { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .app .topo-app { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 28px; border-bottom: 1px solid var(--a-line); }
+  .app .topo-id { display: flex; align-items: center; gap: 10px; }
+  .app .pilula { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--a-raise); color: var(--a-mu); }
+  .app .temas { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--a-raise); }
+  .app .tema { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; display: grid; place-items: center; }
+  .app .tema::before { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px oklch(0.5 0 0 / .35); transition: box-shadow .3s; }
+  .app .tema[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--a-raise), 0 0 0 4px var(--a-tx); }
+  .app .msgs { flex: 1; min-height: 0; overflow: hidden; padding: 26px 28px 10px; scroll-behavior: smooth; }
+  .app .col { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .app .m.u { align-self: flex-end; max-width: 78%; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .app .praia { width: 200px; height: auto; border-radius: 12px; display: block; }
+  .app .bal { padding: 9px 14px; border-radius: 14px 14px 4px 14px; background: var(--a-user); }
+  .app .m.r { display: flex; flex-direction: column; gap: 8px; }
+  .app .m.r h4 { margin: 0; font-size: 17px; font-weight: 600; }
+  .app .m.r ul { margin: 0; padding-left: 20px; list-style: disc; }
+  .app .m.r li::marker { color: var(--a-fa); }
+  .app .m.r p { margin: 0; }
+  .app .cod { border-radius: 12px; border: 1px solid var(--a-line); background: var(--a-code); overflow: hidden; }
+  .app .cod-t { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--a-line); font-size: 12px; color: var(--a-mu); }
+  .app .cod-b { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; transition: background-color .2s, color .2s; }
+  .app .cod-b:hover, .app .cod-b.ok { background: var(--a-raise); color: var(--a-tx); }
+  .app .cod pre { margin: 0; padding: 12px 14px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; min-height: 2.6em; }
+  .app .inl { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; padding: 1px 6px; border-radius: 6px; background: var(--a-raise); }
+  .app .comp { padding: 0 28px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .app .comp-caixa { width: 100%; max-width: 720px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 7px; border-radius: 16px; border: 1px solid var(--a-line); background: var(--a-raise); }
+  .app .clip, .app .enviar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: var(--a-mu); flex: none; transition: transform .15s, background-color .3s; }
+  .app .clip .ico svg, .app .enviar .ico svg { width: 18px; height: 18px; }
+  .app .enviar { background: var(--a-acs); color: var(--a-tx); margin-left: auto; }
+  .app .enviar.parar .ico { display: none; }
+  .app .enviar.parar::before { content: ''; width: 11px; height: 11px; border-radius: 2.5px; background: currentColor; }
+  .app .anexo { display: none; }
+  .app .anexo.on { display: block; animation: ob-pop .35s var(--suave); }
+  .app .anexo .praia { width: 54px; border-radius: 8px; }
+  .app .campo { flex: 1; min-width: 0; min-height: 24px; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .app .campo:empty::before { content: 'Escreva sua mensagem…'; color: var(--a-fa); }
+  .app .campo.dig::after { content: ''; display: inline-block; width: 1.5px; height: 1.1em; margin-left: 1px; vertical-align: -2px; background: var(--a-ac); animation: ob-pisca 1s steps(1) infinite; }
+  .app .comp small { font-size: 12px; color: var(--a-fa); }
+  .app .apertado { transform: scale(.9); }
+  .app .cursor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -3px 0 0 -4px; z-index: 9; pointer-events: none; opacity: 0; transition: opacity .3s; filter: drop-shadow(0 2px 3px oklch(0 0 0 / .45)); }
+  .app .cursor.vis { opacity: 1; }
+  .app .cursor svg { width: 100%; height: 100%; fill: #fff; stroke: oklch(0.2 0.02 292); stroke-width: 1.4; stroke-linejoin: round; transition: transform .14s; }
+  .app .cursor.baixo svg { transform: scale(.82); }
+
+  /* tela inicial no topo */
+  .app .ini { align-items: center; justify-content: center; gap: 12px; padding: 40px 28px; --furo: var(--a-bg); }
+  .app .ini-logo { width: 72px; height: 72px; color: var(--a-ac); }
+  .app .ini-h { font: 600 30px/1.2 Sora, sans-serif; letter-spacing: -0.02em; text-align: center; }
+  .app .ini-s { font-size: 15px; color: var(--a-mu); margin-bottom: 18px; }
+  .app .ini-cards { width: 100%; max-width: 680px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .app .ini-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--a-raise); border: 1px solid var(--a-line); }
+  .app .ini-cab { display: flex; align-items: center; gap: 10px; }
+  .app .letra { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--a-acs); color: var(--a-ac); font-weight: 600; }
+  .app .ini-cab b { font-weight: 600; font-size: 15px; }
+  .app .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .app .tags span { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--a-line); color: var(--a-mu); }
+  .app .ini-pe { margin-top: 18px; font-size: 13px; color: var(--a-fa); }
+
+  /* versão estreita da janela (celular): sem barra lateral */
+  .app.estreita { width: 520px; height: 820px; }
+  .app.estreita .lado { display: none; }
+  .app.estreita .msgs, .app.estreita .topo-app, .app.estreita .comp { padding-inline: 18px; }
+  .app.estreita .pilula { display: none; }
+  .app.estreita .m.u { max-width: 90%; }
+  .app.estreita .comp small { display: none; }
+  .hero-app .app.estreita { height: 700px; }
+  .app.estreita .ini-cards { grid-template-columns: 1fr; gap: 8px; }
+  .app.estreita .ini-card { padding: 14px; }
+
+  /* conversa animada: o que ainda não "chegou" fica escondido */
+  .js:not(.rm) [data-cena] .m:not(.on) { display: none; }
+  .js:not(.rm) [data-cena] .m.on { animation: ob-sobe .5s var(--suave); }
+  .js:not(.rm) [data-cena] .m.r :is(h4, li, p, .cod):not(.vis) { display: none; }
+
+  /* ---------- seções ---------- */
+  .sec { padding: clamp(96px, 13vw, 160px) 0 0; }
+  .cab { display: flex; flex-direction: column; gap: 18px; max-width: 44rem; margin-bottom: 48px; }
+  .cab h2 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.08; }
+  .cab p { color: var(--tx2); font-size: 18px; }
+  .dica { margin-top: 16px; color: var(--tx3); font-size: 15px; text-align: center; }
+
+  /* comparador */
+  .compara { position: relative; display: grid; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); user-select: none; }
+  .pane { grid-area: 1 / 1; padding: 52px clamp(20px, 4vw, 48px) 40px; min-height: 100%; box-sizing: border-box; }
+  .pane-tag { position: absolute; top: 16px; font: 500 12px/1 'JetBrains Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--tx3); }
+  .term { background: oklch(0.1 0.006 292); }
+  .term .pane-tag { left: 20px; }
+  .term pre { margin: 0; font-size: clamp(12px, 1.35vw, 14.5px); line-height: 1.75; color: oklch(0.86 0.01 292); white-space: pre-wrap; word-break: break-word; }
+  .term .pr { color: var(--ac); }
+  .orb { background: var(--bg2); clip-path: inset(0 0 0 var(--x)); --furo: var(--bg2); }
+  .orb .pane-tag { right: 20px; color: var(--ac2); }
+  .orb-in { display: flex; flex-direction: column; gap: 12px; font-size: clamp(14px, 1.5vw, 16px); }
+  .orb-in .bal { align-self: flex-end; padding: 9px 14px; border-radius: 14px 14px 4px 14px; background: oklch(0.27 0.05 292); }
+  .orb-in h3 { font-size: 1.25em; margin-top: 8px; }
+  .orb-in .cod { border-radius: 12px; border: 1px solid var(--line); background: oklch(0.135 0.014 292); overflow: hidden; }
+  .orb-in .cod-t { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px 6px 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--tx3); }
+  .orb-in .cod-b { display: inline-flex; align-items: center; gap: 6px; }
+  .orb-in .cod-b svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .orb-in pre { margin: 0; padding: 12px 14px; font-size: .86em; white-space: pre-wrap; }
+  .orb-in .inl { font-family: 'JetBrains Mono', monospace; font-size: .85em; padding: 1px 6px; border-radius: 6px; background: var(--raise); }
+  .faixa-in { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; z-index: 3; touch-action: pan-y; }
+  .divisor { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; translate: -1px 0; background: var(--ac); z-index: 2; pointer-events: none; }
+  .alca { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: flex; gap: 4px; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ac); box-shadow: 0 6px 20px -4px oklch(0.05 0.02 292 / .7); transition: scale .25s var(--suave); }
+  .alca i { width: 2px; height: 14px; border-radius: 1px; background: oklch(0.16 0.03 292); }
+  .faixa-in:hover ~ .divisor .alca, .faixa-in:active ~ .divisor .alca { scale: 1.1; }
+  .faixa-in:focus-visible ~ .divisor .alca { outline: 2px solid var(--tx); outline-offset: 3px; }
+
+  /* cena */
+  .cena { margin: 0; }
+  .palco { position: relative; width: 100%; }
+  .palco .app { position: absolute; left: 0; top: 0; transform: scale(var(--k, 1)); transform-origin: 0 0; box-shadow: 0 40px 100px -30px oklch(0.04 0.02 292 / .9); }
+  .controle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 22px; }
+  .caps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 15px; color: var(--tx3); counter-reset: c; }
+  .caps li { position: relative; padding-bottom: 8px; transition: color .4s; }
+  .caps li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: var(--ac); transform: scaleX(0); transform-origin: 0 50%; transition: transform .6s var(--suave); }
+  .caps li.on { color: var(--tx); }
+  .caps li.on::after { transform: scaleX(1); }
+  .ctl-btns { display: flex; gap: 10px; }
+  .rm .controle .caps, .rm .ctl-btns { display: none; }
+  .extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 40px; margin: 72px 0 0; }
+  .extras div, .config div, .stack div { border-top: 1px solid var(--line); padding-top: 18px; }
+  .extras dt, .config dt, .stack dt { font: 600 17px/1.3 Sora, sans-serif; margin-bottom: 8px; }
+  .extras dd, .config dd, .stack dd { margin: 0; color: var(--tx2); font-size: 16px; }
+
+  /* capturas */
+  .galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+  .foto { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+  .foto.grande { grid-column: 1 / -1; }
+  .foto-btn { display: block; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--bg2); cursor: zoom-in; }
+  .foto-btn img { display: block; width: 100%; height: auto; transition: transform 1.6s var(--suave); }
+  .foto-btn:hover img { transform: scale(1.025); }
+  .foto figcaption { color: var(--tx3); font-size: 15px; }
+  .tela-cheia { padding: 0; border: 0; background: transparent; max-width: 100vw; max-height: 100dvh; width: 100vw; height: 100dvh; overflow: auto; color: var(--tx); }
+  .tela-cheia::backdrop { background: oklch(0.08 0.01 292 / .92); backdrop-filter: blur(6px); }
+  .tela-cheia[open] { display: grid; place-items: center; animation: ob-abre .35s var(--suave); }
+  .tela-cheia img { max-width: 94vw; max-height: 90dvh; border-radius: 12px; cursor: zoom-in; }
+  .tela-cheia.real { place-items: start; }
+  .tela-cheia.real img { max-width: none; max-height: none; cursor: zoom-out; border-radius: 0; }
+  .tela-cheia form { position: fixed; top: 16px; right: 16px; }
+  .tela-cheia .fecha { background: oklch(0.2 0.02 292 / .9); }
+
+  /* temas */
+  .temas-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
+  .temas-in .cab { margin: 0; }
+  .temas-btns { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+  .temas-btns button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--tx2); font: 500 15px/1 Inter, sans-serif; cursor: pointer; transition: background-color .25s, color .25s, border-color .25s; }
+  .temas-btns button:hover { color: var(--tx); border-color: oklch(0.42 0.04 292); }
+  .temas-btns button[aria-pressed="true"] { background: var(--raise); color: var(--tx); border-color: var(--ac); }
+  .bola { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px oklch(0.6 0 0 / .4); }
+  .temas-fig { margin: 0; }
+  .temas-janela { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--bg2); }
+  .temas-janela img { display: block; width: 100%; height: auto; transform-origin: 0 0; transition: transform 1.2s var(--io); }
+  @media (max-width: 900px) { .temas-in { grid-template-columns: 1fr; } }
+
+  /* configurações, dados, baixar */
+  .config { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 40px; margin: 0; }
+  .nota-cmd { margin-top: 40px; max-width: 48rem; color: var(--tx2); }
+  .dados-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; }
+  .dados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .dados li { padding: 18px 0 18px 30px; border-top: 1px solid var(--line); position: relative; color: var(--tx2); }
+  .dados li::before { content: ''; position: absolute; left: 4px; top: 29px; width: 8px; height: 8px; border-radius: 50%; background: var(--ac); }
+  #baixar .cab { margin-inline: auto; align-items: center; text-align: center; }
+  .baixar-logo { width: 84px; height: 84px; color: var(--ac); --furo: var(--bg); }
+  .sistemas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; max-width: 900px; margin: 0 auto; }
+  .sistemas h3 { font-size: 22px; margin-bottom: 10px; }
+  .sistemas p { color: var(--tx2); }
+  .acoes.centro { margin: 40px 0 0; }
+  .stack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 32px; margin: 96px 0 0; }
+  @media (max-width: 900px) { .config, .stack, .dados-in { grid-template-columns: 1fr; } .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .galeria, .sistemas, .stack { grid-template-columns: 1fr; } .pane { padding-top: 46px; } }
+
+  .rodape { margin-top: clamp(96px, 13vw, 160px); border-top: 1px solid var(--line); padding: 32px 0 40px; font-size: 15px; color: var(--tx3); }
+  .rodape-in { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; align-items: center; }
+  .rodape-in span { display: inline-flex; align-items: center; gap: 10px; --furo: var(--bg); }
+
+  /* revelação */
+  .js:not(.rm) [data-rv] { transition: opacity .9s var(--suave), transform .9s var(--suave), filter .9s var(--suave); transition-delay: var(--rd, 0s); }
+  .js:not(.rm) [data-rv]:not(.in) { opacity: 0; transform: translateY(22px); filter: blur(6px); }
+  .js:not(.rm) .foto[data-rv] .foto-btn { transition: clip-path 1.2s var(--io); }
+  .js:not(.rm) .foto[data-rv]:not(.in) .foto-btn { clip-path: inset(8% 6% 8% 6% round 16px); }
+  .js:not(.rm) .foto[data-rv]:not(.in) img { transform: scale(1.12); }
+
+  @keyframes ob-sobe { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes ob-pop { from { opacity: 0; transform: scale(.6); } }
+  @keyframes ob-pisca { 50% { opacity: 0; } }
+  @keyframes ob-abre { from { opacity: 0; transform: scale(.97); } }
+</style>
+
+<script>
+  const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+  const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const faixa = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+  const sai = (t: number) => 1 - Math.pow(1 - t, 3);
+  const io = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+  /* janela do app: desenhada em tamanho fixo e escalada para caber */
+  function encaixa(caixa: HTMLElement, app: HTMLElement, alturaMax?: () => number) {
+    const ajusta = () => {
+      const palco = caixa.dataset.palco !== undefined;
+      const w = palco ? caixa.clientWidth : Math.min(innerWidth - 32, 1180);
+      app.classList.toggle('estreita', w < 700);
+      const dw = app.offsetWidth, dh = app.offsetHeight;
+      let k = w / dw;
+      if (alturaMax) k = Math.min(k, alturaMax() / dh);
+      app.style.setProperty('--k', String(k));
+      caixa.style.setProperty('--app-w', dw * k + 'px');
+      caixa.style.setProperty('--app-h', dh * k + 'px');
+      if (palco) caixa.style.height = dh * k + 'px';
+    };
+    ajusta();
+    if (caixa.dataset.palco !== undefined) new ResizeObserver(ajusta).observe(caixa);
+    else addEventListener('resize', ajusta);
+    return ajusta;
+  }
+
+  /* ---------------- revelação das seções ---------------- */
+  if (!RM && 'IntersectionObserver' in window) {
+    const ob = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); ob.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+    $$('[data-rv]').forEach((el) => {
+      const irmaos = $$(':scope > [data-rv]', el.parentElement!);
+      el.style.setProperty('--rd', irmaos.indexOf(el) * 0.08 + 's');
+      ob.observe(el);
+    });
+  } else $$('[data-rv]').forEach((el) => el.classList.add('in'));
+
+  /* ---------------- topo: órbita e janela ---------------- */
+  (() => {
+    const hero = $('[data-hero]');
+    if (RM || !hero) return;
+    const pin = $('.pin', hero), astro = $('[data-astro]'), orbita = $('[data-orbita]'), frente = $('.orbita.frente', hero);
+    const titulo = $('[data-titulo]'), caixaApp = $('[data-hero-app]'), app = $('.app', caixaApp);
+    const logo = $('[data-ini-logo]'), cards = $$('[data-ini-card]'), chips = $$('[data-chip]');
+    const legA = $('[data-leg="a"]'), legB = $('[data-leg="b"]');
+    const BASE = 400, RX = 312 / 400, RY = 97 / 400, ROT = (-22 * Math.PI) / 180;
+
+    let S = 300, cx = 0, cy = 0;
+    const medidas = () => {
+      S = clamp(Math.min(innerWidth * 0.42, innerHeight * 0.36), 150, 380);
+      cx = innerWidth / 2; cy = innerHeight * (innerWidth < 700 ? 0.3 : 0.33);
+      pin.style.setProperty('--S', S + 'px');
+      pin.style.setProperty('--cy', cy + 'px');
+    };
+    medidas();
+    addEventListener('resize', medidas);
+    encaixa(caixaApp, app, () => innerHeight - 64 - (innerWidth < 700 ? 150 : 130) - 24);
+
+    let vivo = false;
+    new IntersectionObserver(([e]) => { vivo = e.isIntersecting; if (vivo) requestAnimationFrame(quadro); }).observe(hero);
+
+    function quadro(ms: number) {
+      if (!vivo) return;
+      const r = hero.getBoundingClientRect();
+      const p = clamp(-r.top / (r.height - innerHeight));
+
+      // título sai, órbita se desenha
+      const tSai = sai(faixa(p, 0.04, 0.18));
+      titulo.style.opacity = String(1 - tSai);
+      titulo.style.transform = `translateY(${-36 * tSai}px)`;
+      titulo.style.visibility = tSai >= 1 ? 'hidden' : '';
+      const d = sai(faixa(p, 0.06, 0.3));
+      orbita.style.setProperty('--d', String(d));
+      frente.style.setProperty('--d', String(d));
+
+      // viagem do planeta até o logo da tela inicial
+      const m = io(faixa(p, 0.46, 0.74));
+      const alvo = logo.getBoundingClientRect();
+      const tam = lerp(S, alvo.width, m);
+      const px = lerp(cx, alvo.left + alvo.width / 2, m), py = lerp(cy, alvo.top + alvo.height / 2, m);
+      const k = tam / BASE;
+      astro.style.transform = `translate(${px - tam / 2}px, ${py - tam / 2}px) scale(${k})`;
+      const chega = faixa(p, 0.72, 0.75);
+      astro.style.opacity = String(1 - chega);
+      astro.style.setProperty('--furo', m > 0.5 ? 'oklch(0.175 0.018 292)' : 'var(--bg)');
+      logo.style.opacity = String(chega);
+      const someOrb = 1 - faixa(p, 0.42, 0.52);
+      orbita.style.opacity = frente.style.opacity = String(someOrb);
+
+      // as quatro IAs em órbita
+      const t = ms / 1000;
+      chips.forEach((c, i) => {
+        const ap = sai(faixa(p, 0.12 + i * 0.055, 0.2 + i * 0.055)) * someOrb;
+        const th = t * 0.32 + (i * Math.PI) / 2 + 0.6;
+        const ex = Math.cos(th) * RX * tam, ey = Math.sin(th) * RY * tam;
+        const x = px + ex * Math.cos(ROT) - ey * Math.sin(ROT);
+        const y = py + ex * Math.sin(ROT) + ey * Math.cos(ROT);
+        const fr = Math.sin(th);
+        const esc = (0.86 + 0.14 * fr) * (0.7 + 0.3 * ap);
+        c.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 50%)) scale(${esc})`;
+        c.style.opacity = String(ap * (0.62 + 0.38 * (fr + 1) / 2));
+        c.style.zIndex = fr > 0 ? '7' : '3';
+      });
+
+      // janela aparece e os cartões chegam
+      const a = sai(faixa(p, 0.47, 0.66));
+      caixaApp.style.opacity = String(a);
+      caixaApp.style.transform = `translateY(${(1 - a) * 40}px) scale(${0.94 + 0.06 * a})`;
+      cards.forEach((c, i) => {
+        const ci = sai(faixa(p, 0.72 + i * 0.035, 0.8 + i * 0.035));
+        c.style.opacity = String(ci);
+        c.style.transform = `translateY(${(1 - ci) * 18}px)`;
+      });
+
+      legA.style.opacity = String(faixa(p, 0.17, 0.23) * (1 - faixa(p, 0.4, 0.46)));
+      legB.style.opacity = String(faixa(p, 0.78, 0.84));
+      requestAnimationFrame(quadro);
+    }
+  })();
+
+  /* ---------------- comparador terminal × Orbia ---------------- */
+  (() => {
+    const box = $('[data-compara]'), faixaIn = $<HTMLInputElement>('[data-faixa]');
+    if (!box) return;
+    const poe = (v: number) => box.style.setProperty('--x', v + '%');
+    let mexeu = false;
+    faixaIn.addEventListener('input', () => { mexeu = true; poe(+faixaIn.value); });
+    if (RM) return;
+    const ob = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || mexeu) return;
+      ob.disconnect();
+      const t0 = performance.now();
+      const anda = (now: number) => {
+        if (mexeu) return;
+        const k = clamp((now - t0) / 1800);
+        const v = k < 0.45 ? lerp(50, 80, sai(k / 0.45)) : lerp(80, 50, io((k - 0.45) / 0.55));
+        poe(v); faixaIn.value = String(Math.round(v));
+        if (k < 1) requestAnimationFrame(anda);
+      };
+      setTimeout(() => requestAnimationFrame(anda), 500);
+    }, { threshold: 0.6 });
+    ob.observe(box);
+  })();
+
+  /* ---------------- a conversa animada ---------------- */
+  (() => {
+    const palco = $('[data-palco]'), cena = $('[data-cena]');
+    if (!palco || !cena) return;
+    const cam = $('[data-cam]', cena), cursor = $('[data-cursor]', cena), msgs = $('[data-msgs]', cena);
+    const campo = $('[data-campo]', cena), anexo = $('[data-anexo]', cena), clip = $('[data-clip]', cena), enviar = $('[data-enviar]', cena);
+    const copiar = $<HTMLButtonElement>('[data-copiar]', cena), cod = $('[data-cod]', cena);
+    const ms = $$('[data-m]', cena), caps = $$('[data-caps] li');
+    const pausa = $<HTMLButtonElement>('[data-pausa]'), recomeca = $<HTMLButtonElement>('[data-recomeca]');
+    const botoesTema = $$<HTMLButtonElement>('.tema', cena);
+    encaixa(palco, cena);
+
+    const tema = (id: string) => {
+      cena.dataset.tema = id;
+      botoesTema.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === id)));
+    };
+    botoesTema.forEach((b) => b.addEventListener('click', () => tema(b.dataset.t!)));
+
+    const rotuloCopiar = $('span', copiar), icoCopiar = $('.ico', copiar);
+    const icoOriginal = icoCopiar.innerHTML;
+    const marcaCopiado = () => {
+      copiar.classList.add('ok'); rotuloCopiar.textContent = 'Copiado';
+      icoCopiar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+    };
+    const desmarca = () => { copiar.classList.remove('ok'); rotuloCopiar.textContent = 'Copiar'; icoCopiar.innerHTML = icoOriginal; };
+    copiar.addEventListener('click', (e) => {
+      if (!e.isTrusted) return;
+      navigator.clipboard?.writeText(copiar.dataset.cmd || '').then(marcaCopiado, () => {});
+      setTimeout(desmarca, 1600);
+    });
+
+    if (RM) return;
+
+    let ativo = false, pausado = false, versao = 0;
+    const PAROU = Symbol();
+    const espera = async (ms: number) => {
+      const v = versao;
+      let t = 0, ant = performance.now();
+      while (t < ms) {
+        await new Promise((r) => requestAnimationFrame(r));
+        if (v !== versao) throw PAROU;
+        const agora = performance.now();
+        if (ativo && !pausado && !document.hidden) t += Math.min(agora - ant, 100);
+        ant = agora;
+      }
+    };
+
+    const pos = (el: HTMLElement) => {
+      let x = 0, y = 0, n: HTMLElement | null = el;
+      while (n && n !== cam) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; }
+      let a = el.parentElement;
+      while (a && a !== cam) { y -= a.scrollTop; a = a.parentElement; }
+      return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+    };
+    const zoom = (el: HTMLElement | null, s = 1.6) => {
+      if (!el) { cam.style.transform = ''; return; }
+      const p = pos(el), W = cam.offsetWidth, H = cam.offsetHeight;
+      const tx = clamp(W / 2 - (p.x + p.w / 2) * s, W - W * s, 0);
+      const ty = clamp(H / 2 - (p.y + p.h / 2) * s, H - H * s, 0);
+      cam.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    };
+    const vai = async (el: HTMLElement, dur = 700) => {
+      const p = pos(el);
+      cursor.style.transition = `transform ${dur}ms cubic-bezier(.45,0,.2,1), opacity .3s`;
+      cursor.style.transform = `translate(${p.x + p.w / 2}px, ${p.y + p.h / 2}px)`;
+      await espera(dur + 60);
+    };
+    const clica = async (el: HTMLElement) => {
+      cursor.classList.add('baixo'); el.classList.add('apertado');
+      await espera(150);
+      cursor.classList.remove('baixo'); el.classList.remove('apertado');
+      await espera(110);
+    };
+    const digita = async (txt: string) => {
+      campo.classList.add('dig');
+      for (const ch of txt) { campo.textContent += ch; await espera(28 + Math.random() * 40); }
+      await espera(250);
+      campo.classList.remove('dig');
+    };
+    const rola = () => { msgs.scrollTop = msgs.scrollHeight; };
+    const fala = async (m: HTMLElement) => {
+      m.classList.add('on');
+      for (const s of $$('[data-s]', m)) {
+        s.closest('h4, li, p, .cod')?.classList.add('vis');
+        rola();
+        for (const w of (s.dataset.t || '').split(/(\s+)/)) {
+          s.textContent += w;
+          if (w.trim()) await espera(24 + Math.random() * 46);
+        }
+      }
+      rola();
+    };
+    const estreita = () => cena.classList.contains('estreita');
+    const capitulo = (i: number) => caps.forEach((c, j) => c.classList.toggle('on', j === i));
+
+    const reseta = () => {
+      ms.forEach((m) => m.classList.remove('on'));
+      $$('[data-s]', cena).forEach((s) => { s.dataset.t ??= s.textContent || ''; s.textContent = ''; });
+      $$('.vis', cena).forEach((b) => b.classList.remove('vis'));
+      campo.textContent = ''; campo.classList.remove('dig');
+      anexo.classList.remove('on'); enviar.classList.remove('parar');
+      desmarca(); zoom(null); tema('roxo'); capitulo(-1);
+      msgs.scrollTop = 0;
+      cursor.style.transition = 'none';
+      cursor.style.transform = `translate(${cam.offsetWidth * 0.82}px, ${cam.offsetHeight * 0.62}px)`;
+    };
+    reseta();
+
+    const envia = async (txt: string, comFoto = false) => {
+      if (comFoto) { await vai(clip); await clica(clip); anexo.classList.add('on'); await espera(450); }
+      await vai(campo, comFoto ? 520 : 760); await clica(campo);
+      await digita(txt);
+      await vai(enviar, 460); await clica(enviar);
+    };
+
+    async function filme() {
+      reseta();
+      cam.classList.remove('some');
+      cursor.classList.add('vis');
+      await espera(700);
+
+      capitulo(0);
+      await envia('O que tem nessa foto? Dá pra usar de fundo de tela?', true);
+      campo.textContent = ''; anexo.classList.remove('on');
+      ms[0].classList.add('on'); rola(); enviar.classList.add('parar');
+      await espera(700);
+
+      capitulo(1);
+      const resposta = fala(ms[1]);
+      await espera(900);
+      if (!estreita()) zoom(ms[1], 1.45);
+      await resposta;
+      enviar.classList.remove('parar');
+      await espera(1300);
+      zoom(null);
+      await espera(900);
+
+      await envia('Me passa um comando pra deixar ela em 1920x1080');
+      campo.textContent = '';
+      ms[2].classList.add('on'); rola(); enviar.classList.add('parar');
+      await espera(600);
+      await fala(ms[3]);
+      enviar.classList.remove('parar');
+      await espera(500);
+
+      capitulo(2);
+      zoom(cod, estreita() ? 1.2 : 1.5);
+      await espera(1300);
+      await vai(copiar, 650); await clica(copiar);
+      marcaCopiado();
+      await espera(1600);
+      zoom(null);
+      await espera(1000);
+
+      capitulo(3);
+      for (const id of ['azul', 'branco', 'preto', 'roxo']) {
+        const b = botoesTema.find((x) => x.dataset.t === id)!;
+        await vai(b, 560); await clica(b); tema(id);
+        await espera(id === 'roxo' ? 1600 : 1300);
+      }
+      cursor.classList.remove('vis');
+      await espera(1600);
+      cam.classList.add('some');
+      await espera(500);
+    }
+
+    const roda = async () => {
+      const v = ++versao;
+      try { while (v === versao) await filme(); } catch (e) { if (e !== PAROU) throw e; }
+    };
+    let comecou = false;
+    new IntersectionObserver(([e]) => {
+      ativo = e.isIntersecting;
+      if (ativo && !comecou) { comecou = true; roda(); }
+    }, { threshold: 0.35 }).observe(palco);
+
+    pausa.addEventListener('click', () => {
+      pausado = !pausado;
+      pausa.setAttribute('aria-pressed', String(pausado));
+      pausa.textContent = pausado ? 'Continuar' : 'Pausar';
+    });
+    recomeca.addEventListener('click', () => {
+      pausado = false; pausa.setAttribute('aria-pressed', 'false'); pausa.textContent = 'Pausar';
+      comecou = true; roda();
+    });
+  })();
+
+  /* ---------------- capturas em tela cheia ---------------- */
+  (() => {
+    const dlg = $<HTMLDialogElement>('[data-dialogo]'), img = $<HTMLImageElement>('[data-dialogo-img]');
+    if (!dlg) return;
+    const fotos = $$<HTMLImageElement>('[data-abre] img');
+    let atual = 0;
+    const mostra = (i: number) => {
+      atual = (i + fotos.length) % fotos.length;
+      img.src = fotos[atual].currentSrc || fotos[atual].src; img.alt = fotos[atual].alt;
+      dlg.classList.remove('real');
+    };
+    $$('[data-abre]').forEach((b) => b.addEventListener('click', () => { mostra(+b.dataset.abre!); dlg.showModal(); }));
+    img.addEventListener('click', () => dlg.classList.toggle('real'));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') mostra(atual + 1);
+      if (e.key === 'ArrowLeft') mostra(atual - 1);
+    });
+  })();
+
+  /* ---------------- temas: zoom num quadrante da captura ---------------- */
+  (() => {
+    const img = $('[data-temas-img]'), btns = $$<HTMLButtonElement>('[data-temas-btns] button');
+    if (!img) return;
+    const mostra = (q: number) => {
+      img.style.transform = q < 0 ? 'scale(1) translate(0%, 0%)' : `scale(2) translate(${-(q % 2) * 50}%, ${-Math.floor(q / 2) * 50}%)`;
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.q! === q)));
+    };
+    let auto = !RM, q = -1, timer = 0;
+    btns.forEach((b) => b.addEventListener('click', () => { auto = false; clearInterval(timer); mostra(+b.dataset.q!); }));
+    if (!auto) return;
+    new IntersectionObserver(([e]) => {
+      clearInterval(timer);
+      if (e.isIntersecting && auto) timer = window.setInterval(() => { q = q >= 3 ? -1 : q + 1; mostra(q); }, 2600);
+    }, { threshold: 0.5 }).observe(img);
+  })();
+</script>
+</Base>

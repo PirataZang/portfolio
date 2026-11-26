@@ -115,7 +115,7 @@ const RESUMO = [
 /* ---- terminal do topo ---- */
 const T_LOGS = [
   { label: 'skills', val: '11 módulos', s: 1500, ok: 2100 },
-  { label: 'projetos', val: 'devscope · spill · financer · nscope', s: 1850, ok: 2500 },
+  { label: 'projetos', val: 'devscope · spill · financer · nscope · orbia', s: 1850, ok: 2500 },
   { label: 'interface', val: 'terminal', s: 2200, ok: 3000 },
   { label: 'hardening', val: 'em andamento', s: 2550, ok: 0 },
 ];
@@ -146,7 +146,7 @@ const T_PAL = ['#e5484d', '#f5a524', '#4fe3b0', '#5fd3ff', '#7aa2ff', '#c4b5fd',
 /* ---- SEO ---- */
 const titulo = `${EU.nome} — Engenheiro de software em ${EU.cidade}, ${EU.uf}`;
 const descricao =
-  'Engenheiro de software em Rio do Sul (SC). Ferramentas em Go, sites em Vue e Astro, Docker e Linux, com foco em segurança de aplicações. Projetos: DevScope, Spill, Financer e nscope. Sites sob medida a partir de R$ 500.';
+  'Engenheiro de software em Rio do Sul (SC). Ferramentas em Go, sites em Vue e Astro, Docker e Linux, com foco em segurança de aplicações. Projetos: DevScope, Spill, Financer, nscope e Orbia. Sites sob medida a partir de R$ 500.';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -582,6 +582,35 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
 
             <a href={`${HOST}/nscope/`} tabindex="-1" aria-hidden="true" style="flex:1 1 400px;min-width:0;align-self:center;display:block;border:1px solid #232a33;border-radius:10px;background:#071225;overflow:hidden">
               <img src={`${HOST}/nscope/tela-comando.webp`} alt="" loading="lazy" width="1280" height="720" style="display:block;width:100%;height:auto" />
+            </a>
+          </article>
+
+          <!-- ORBIA: app de desktop para as IAs do PC, lilás sobre violeta quase preto -->
+          <article class="gl" style="display:flex;flex-wrap:wrap;gap:32px 48px;padding:32px;border:1px solid #232a33;border-radius:10px;background:#0b0e13;box-shadow:inset 0 1px 0 rgba(169,139,245,.32)">
+            <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px;font-family:'Geist','IBM Plex Sans',sans-serif">
+              <p style="margin:0;font-family:'JetBrains Mono',monospace;font-size:12px;color:#808b98">drwxr-xr-x  05  app de desktop · <span style="color:#a98bf5">sem chave de API</span></p>
+              <h3 class="tg" style="--ofs:-8s;margin:0;font-weight:700;font-size:38px;letter-spacing:-.04em;color:#e8ecf1"><span style="color:#a98bf5;font-family:'JetBrains Mono',monospace;font-weight:500">/</span>orbia</h3>
+              <p style="margin:0;font-size:17px;line-height:1.6;color:#a9b3bf">Acha o Ollama, o Claude Code, o Gemini CLI e o Codex instalados no PC e abre a conversa numa tela de chat, com Markdown formatado, código com botão de copiar e imagens anexadas.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12px">
+                <span style="padding:4px 10px;border:1px solid #232a33;border-radius:4px;color:#a9b3bf">Tauri 2</span>
+                <span style="padding:4px 10px;border:1px solid #232a33;border-radius:4px;color:#a9b3bf">Rust</span>
+                <span style="padding:4px 10px;border:1px solid #232a33;border-radius:4px;color:#a9b3bf">TypeScript</span>
+                <span style="padding:4px 10px;border:1px solid #232a33;border-radius:4px;color:#a9b3bf">Linux · Windows</span>
+              </div>
+              <p style="margin:4px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#808b98">O que prova</p>
+              <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;font-size:16px;line-height:1.5;color:#d3dae2">
+                <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#a98bf5;font-family:'JetBrains Mono',monospace">▸</span>Backend em Rust que roda cada CLI sem shell e repassa a saída linha a linha</li>
+                <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#a98bf5;font-family:'JetBrains Mono',monospace">▸</span>Toda resposta passa pelo DOMPurify, e a CSP bloqueia scripts e imagens de fora</li>
+                <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#a98bf5;font-family:'JetBrains Mono',monospace">▸</span>AppImage e .exe gerados pelo GitHub Actions a cada versão</li>
+              </ul>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:6px">
+                <a class="bt" href={`${HOST}/orbia/`} style="--sh:#d8dde5;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:#a98bf5;color:#0b0e13;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px">abrir projeto ↗</a>
+                <a class="lnk bt" href="https://github.com/PirataZang/orbia" style="--sh:#a98bf5;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid #2c3540;font-family:'JetBrains Mono',monospace;font-size:14px">código</a>
+              </div>
+            </div>
+
+            <a href={`${HOST}/orbia/`} tabindex="-1" aria-hidden="true" style="flex:1 1 400px;min-width:0;align-self:center;display:block;border:1px solid #232a33;border-radius:10px;background:#16121d;overflow:hidden">
+              <img src={`${HOST}/orbia/conversa.webp`} alt="" loading="lazy" width="1280" height="900" style="display:block;width:100%;height:auto" />
             </a>
           </article>
         </div>
