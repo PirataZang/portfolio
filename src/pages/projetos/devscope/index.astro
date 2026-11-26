@@ -2,140 +2,114 @@
 import Base from '../../../layouts/Base.astro';
 
 /*
-  DEVSCOPE — site do projeto (TUI open source em Go).
+  DEVSCOPE — site do projeto (TUI open source em Go). Refeito do zero.
 
-  Dark técnico, verde-terminal sobre grafite, com a identidade do cubo mágico do
-  modo relax do app (internal/ui/relax_cube.go): as seis cores das faces viram as
-  seis categorias de módulo, o herói tem um cubo 3D de 27 cubinhos que embaralha e
-  desfaz os movimentos na ordem inversa (como no app), e cada seção leva uma face
-  com um adesivo fora do lugar. A prova vem do próprio terminal: um simulador
-  clicável (dados fictícios) e as gravações reais do app.
-
-  Movimento: revelação por IntersectionObserver; o cubo para fora da tela. Sem
-  `html.anim` (sem JS ou movimento reduzido) tudo aparece parado, e os vídeos
-  trocam o autoplay por controles.
+  O topo é um cubo mágico (o do modo relax do app) preso ao scroll: embaralhado ele é a
+  bagunça de oito comandos soltos; rolando, ele se resolve movimento a movimento e engole
+  os comandos; resolvido, mostra as seis categorias de módulo; no fim encolhe até virar o
+  ◆ do cabeçalho da TUI. Embaixo, a TUI refeita em HTML roda sozinha e passa o teclado para
+  quem clicar. Gravações reais do app vêm depois. Dados da TUI são de demonstração, como
+  nas gravações do README.
 */
 
 const BASE = import.meta.env.BASE_URL;
 const MIDIA = `${BASE}projetos/devscope`;
 const GH = 'https://github.com/PirataZang/devscope';
 const RAW = 'https://raw.githubusercontent.com/PirataZang/devscope/main/scripts';
+const VERSAO = '1.7.5';
 
-const titulo = 'DevScope: o htop dos seus projetos, no terminal';
-const descricao =
-  'TUI open source em Go que junta containers, Git, CI, túneis, banco e saúde de todos os seus projetos numa tela só. Binário único, zero configuração.';
+const titulo = 'DevScope · o htop dos seus projetos, no terminal';
+const descricao = 'TUI open source em Go que junta containers, Git, CI, túneis, banco e saúde de todos os seus projetos numa tela só. Um binário, sem configurar nada.';
 
-const NAV = [
-  ['por-que', 'Por que'],
-  ['experimente', 'Experimente'],
-  ['git', 'Git'],
-  ['docker', 'Docker'],
-  ['modulos', 'Módulos'],
-  ['arquitetura', 'Arquitetura'],
-];
+const INSTALA = {
+  unix: `curl -fsSL ${RAW}/install.sh | bash`,
+  win: `irm ${RAW}/install.ps1 | iex`,
+};
 
-const FAIXA = [
-  'Git Graph', 'Preview HTTP', 'Segredos mascarados', 'Worktrees', 'GH Actions', 'Swarm',
-  'Kubernetes', 'Ngrok', 'CF Tunnel', 'Cliente SQL', 'JWT', 'Validade de SSL', 'Workers PM2', '12 temas',
-];
-
-/* cores das faces do cubo do modo relax (internal/ui/relax_cube.go), tom do meio de cada rampa */
-const FACES = ['#B32626', '#D97316', '#DEDEDA', '#D6A912', '#1FA24C', '#2563C7'];
-const mini = (f: string, o: string, px = 2, py = 1, m = 10) => `--f:${f};--o:${o};--px:${px};--py:${py};--m:${m}px`;
-
-const NUMEROS = [
-  ['1', 'binário, sem dependências'],
-  ['15', 'módulos em 6 categorias'],
-  ['12', 'temas com preview na hora'],
-  ['x64/ARM', 'nos 3 sistemas'],
-  ['0', 'configuração para começar'],
-];
+/* faces do cubo do modo relax (internal/ui/relax_cube.go) */
+const FACES = { vermelho: '#B32626', laranja: '#D97316', branco: '#DEDEDA', amarelo: '#D6A912', verde: '#1FA24C', azul: '#2563C7' };
 
 const ANTES = [
-  ['docker ps -a              ', 'o que está de pé'],
-  ['docker stats --no-stream  ', 'consumindo o quê'],
-  ['pm2 list                  ', 'e os workers Node'],
+  ['docker ps -a', 'o que está de pé'],
+  ['docker stats --no-stream', 'consumindo o quê'],
+  ['pm2 list', 'e os workers Node'],
   ['git -C /var/www/api status', 'o que ficou solto'],
-  ['gh run list               ', 'a pipeline passou?'],
-  ['ss -ltn | grep LISTEN     ', 'quem pegou a 8080'],
+  ['gh run list', 'a pipeline passou'],
+  ['ss -ltn | grep LISTEN', 'quem pegou a 8080'],
   ['nginx -T | grep server_name', 'que domínio é esse'],
-  ['certbot certificates      ', 'e o SSL, vence quando'],
+  ['certbot certificates', 'e o SSL, vence quando'],
 ];
 
-const PILARES = [
-  ['#1FA24C', 'Binário único', 'Sem Node, sem Python, sem daemon, sem browser. Baixa e roda.'],
-  ['#D6A912', 'Zero configuração', 'Ele acha seus projetos sozinho no disco e detecta a stack de cada um.'],
-  ['#2563C7', 'Opera dali mesmo', 'Commit, deploy, subir e parar container, abrir túnel e rodar SQL sem trocar de janela.'],
-  ['#D97316', 'Nunca trava', 'Coleta concorrente, com a UI desenhada sobre snapshot imutável.'],
+const CATEGORIAS = [
+  { id: 'projeto', nome: 'PROJETO', cor: FACES.branco, fora: FACES.azul, p: 'o que é isto aqui?', mods: ['Visão Geral'], d: 'Stack, saúde, containers, git e atividade num painel.' },
+  { id: 'codigo', nome: 'CÓDIGO', cor: FACES.amarelo, fora: FACES.laranja, p: 'o que mudou, e o que roda em cima disso?', mods: ['Git', 'Worktrees', 'Releases', 'GH Actions', 'Jenkins'], d: 'Branches, commits, PR, Git Graph, worktrees, releases, runs e trigger.' },
+  { id: 'execucao', nome: 'EXECUÇÃO', cor: FACES.azul, fora: FACES.verde, p: 'o que está no ar?', mods: ['Tarefas', 'Containers', 'Swarm', 'Kubernetes'], d: 'make, npm e just, start e stop, shell, logs, stats, services e pods.' },
+  { id: 'rede', nome: 'REDE', cor: FACES.verde, fora: FACES.amarelo, p: 'por onde se chega?', mods: ['Nginx', 'Cloudflare', 'Ngrok', 'CF Tunnel'], d: 'Vhosts, acessos do domínio, expor o local e a URL pública.' },
+  { id: 'dados', nome: 'DADOS', cor: FACES.vermelho, fora: FACES.branco, p: 'com o que eu falo?', mods: ['API', 'Database'], d: 'Cliente HTTP e SQL, sem sair da tela.' },
+  { id: 'mesa', nome: 'MESA', cor: FACES.laranja, fora: FACES.vermelho, p: '', mods: ['JSON', 'JWT'], d: 'Formatar e consultar JSON, inspecionar e validar tokens.' },
 ];
 
-const GIT = [
-  ['Branches e commits lado a lado, sem checkout', ['↑↓']],
-  ['Diff por arquivo, com busca', ['Enter']],
-  ['Git Graph desenhado no terminal', ['Ctrl G']],
-  ['Stage de tudo e commit num modal', ['⇧ A', 'c']],
-  ['Cherry-pick: marcar e colar', ['x', '⇧ V']],
-  ['Pull, push e abrir Pull Request', ['p', '⇧ P', 'o']],
-  ['Gaveta de stashes', ['s']],
-];
-
-const DOCKER = [
-  ['Logs e métricas ao vivo', 'CPU, memória, rede, I/O e PIDs por container.'],
-  ['Preview HTTP', 'GET na porta publicada: status, headers e corpo.'],
-  ['Detalhe em 7 abas', 'Logs, env, config, processos, compose, arquivos.'],
-  ['Compose num toque', 'up, down, --build e shell dentro do container.'],
-];
-
-const MODULOS = [
-  ['PROJETO', '#DEDEDA', '#FFFFFF', ['Visão Geral'], 'Stack, saúde, containers, git e atividade num painel.'],
-  ['CÓDIGO', '#D6A912', '#FDE68A', ['Git', 'Worktrees', 'Releases', 'GH Actions', 'Jenkins'], 'Branches, commits, PR, graph, releases, runs e trigger.'],
-  ['EXECUÇÃO', '#2563C7', '#93C5FD', ['Tarefas', 'Containers', 'Swarm', 'Kubernetes'], 'make/npm/just, start/stop, shell, logs, services e pods.'],
-  ['REDE', '#1FA24C', '#86EFAC', ['Nginx', 'Ngrok', 'CF Tunnel'], 'Vhosts, expor o local, requests ao vivo e URL pública.'],
-  ['DADOS', '#B32626', '#FCA5A5', ['API', 'Database'], 'Cliente HTTP e SQL, sem sair da tela.'],
-  ['MESA', '#D97316', '#FDBA74', ['JSON', 'JWT'], 'Formatar JSON, inspecionar e validar tokens.'],
-];
-
-const ATALHOS = [
-  ['/', 'Filtrar ao vivo'], ['Ctrl P', 'Busca fuzzy'], ['Enter', 'Abrir no Git'],
-  ['c', 'Abrir nos Containers'], ['Tab', 'Próximo módulo'], ['⇧ E', 'Terminal no projeto'],
-  ['⇧ T', 'Trocar tema'], ['⇧ C', 'Preferências'], ['Esc', 'Voltar um nível'], ['q', 'Sair'],
-];
-
-/* Dados do simulador. Fictícios, como as gravações: "contra projetos de demonstração". */
-const SIM = [
+const GRAVACOES = [
   {
-    n: 'api-pedidos', s: 'laravel · main', on: true, w: '⣀⣤⣶⣿',
-    git: { b: 'main', sujo: 2, c: [
-      ['a41f9c2', 'fix: arredonda frete antes do desconto', ['- $total = $frete * $desc;', '+ $total = round($frete, 2) * $desc;']],
-      ['7be03d1', 'feat: webhook de pagamento aprovado', ['+ Route::post(\'/webhook/pago\', PagoController::class);']],
-      ['c90a2e8', 'chore: sobe laravel 13', ['- "laravel/framework": "^12.0"', '+ "laravel/framework": "^13.0"']],
-    ] },
-    ct: [['api-pedidos-app-1', '8000', true, '3%'], ['api-pedidos-pg-1', '5432', true, '1%'], ['api-pedidos-redis-1', '6379', true, '0%']],
+    id: 'overview', aba: 'Lista de projetos', poster: 'overview.webp', video: 'overview.mp4',
+    t: 'A tela inicial, com filtro, busca e temas',
+    passos: [
+      ['Lista de projetos', 'uma linha por projeto, com a onda de estado, stack, branch e caminho', '↑ ↓'],
+      ['Filtro ao vivo', 'por nome, caminho, branch ou framework', '/'],
+      ['Busca fuzzy', 'para pular direto para um projeto', 'Ctrl P'],
+      ['Módulos do projeto', 'só aparecem os que fazem sentido para ele', 'Tab'],
+      ['Ajuda e 12 temas', 'atalhos agrupados por cor e preview do tema na hora', '? · ⇧ T'],
+    ],
   },
   {
-    n: 'landing', s: 'vite · :5173', on: true, w: '⣠⣴⣾⣿',
-    git: { b: 'feat/hero', sujo: 0, c: [
-      ['e2d7710', 'style: hero com vídeo em loop', ['+ <video autoplay muted loop playsinline>']],
-      ['91cc4ab', 'perf: imagens em webp', ['- hero.png (1.8 MB)', '+ hero.webp (96 KB)']],
-    ] },
-    ct: [['landing-dev-1', '5173', true, '2%']],
+    id: 'git', aba: 'Git', poster: 'git.webp', video: 'git.mp4',
+    t: 'O Git do projeto, sem cd e sem decorar flag',
+    passos: [
+      ['Branches e commits lado a lado', 'mover o cursor numa branch mostra os commits dela sem checkout', '↑ ↓'],
+      ['Diff de um commit', 'arquivo por arquivo, com numeração de linhas e busca', 'Enter'],
+      ['Git Graph', 'o DAG do repositório desenhado no terminal', 'Ctrl G'],
+      ['Stage de tudo e commit', 'num modal com a contagem de arquivos e o preview da mensagem', '⇧ A · c'],
+      ['Log de comandos', 'o git exato que o DevScope rodou, com a saída', 'Ctrl L'],
+      ['Gaveta de stashes', '', 's'],
+    ],
   },
   {
-    n: 'worker-fila', s: 'parado', on: false, w: '⣀⣀⡀⠀',
-    git: { b: 'main', sujo: 1, c: [
-      ['3fa88b0', 'fix: retry com backoff exponencial', ['- sleep(5);', '+ sleep(2 ** $tentativa);']],
-    ] },
-    ct: [['worker-fila-1', '—', false, '—'], ['worker-redis-1', '6379', true, '0%']],
-  },
-  {
-    n: 'painel-admin', s: 'vue · main', on: true, w: '⣤⣶⣿⣿',
-    git: { b: 'develop', sujo: 4, c: [
-      ['b6e1f43', 'feat: filtro por período no dashboard', ['+ <DateRange v-model="periodo" />']],
-      ['5d0c92e', 'fix: permissão do papel financeiro', ['- can(\'ver\', \'caixa\')', '+ can(\'ver\', \'financeiro.caixa\')']],
-    ] },
-    ct: [['painel-nginx-1', '8080', true, '1%'], ['painel-pg-1', '5432', true, '2%']],
+    id: 'docker', aba: 'Docker', poster: 'docker.webp', video: 'docker.mp4',
+    t: 'Os containers só daquele projeto',
+    passos: [
+      ['Lista com estado, imagem, portas, CPU e memória', 'e os logs ao vivo do container selecionado', '↑ ↓'],
+      ['Preview HTTP', 'o DevScope faz o GET na porta e mostra status, headers e corpo', 'Enter'],
+      ['Detalhe em 7 abas', 'logs, métricas, env, config, processos, compose e arquivos', 'm · 1…7'],
+      ['Segredos mascarados', 'POSTGRES_PASSWORD vira s3••••••••, dá para abrir em call', '3'],
+      ['Parar e iniciar', 'a onda de estado acompanha em tempo real', 's · r'],
+    ],
   },
 ];
+
+const RELEASE_BLOQUEIA = ['alteração sem commit', 'commit não enviado', 'branch sem upstream', 'nada novo desde a última tag'];
+const RELEASE_AVISA = ['fora da branch padrão', 'o remoto tem commits que você não tem', 'o CHANGELOG não tem a seção da versão'];
+const NGINX = [
+  ['escreve', 'sites/<projeto>.inc, com a anterior guardada como .inc.bak'],
+  ['testa', 'docker exec nginx-main nginx -t; se recusar, desfaz a escrita e não recarrega'],
+  ['recarrega', 'nginx -s reload'],
+  ['confere', 'GET /<projeto> → 301, /<projeto>/ → 200 e /<projeto>/api/ sem 502 nem 504'],
+];
+
+const COMANDOS = [
+  ['devscope', 'abre a TUI'],
+  ['devscope scan --json', 'snapshot da máquina em JSON, para automação'],
+  ['devscope watch', 'painel que se atualiza sozinho, sem TUI interativa'],
+  ['devscope version', 'versão, commit e data de build'],
+];
+
+const FEITO = [
+  ['Go 1.24', 'Bubble Tea, Bubbles e Lip Gloss na interface.'],
+  ['Nunca trava', 'Coleta concorrente; a tela é desenhada sobre um snapshot imutável.'],
+  ['Binário único', 'Linux, macOS e Windows, x64 e ARM64. Sem Node, Python ou daemon.'],
+  ['Testado por tela', 'Testes de teclado, de terminal pequeno e de cada estado das ondas.'],
+];
+
+const CAPITULOS = ['Lista e filtro', 'Git e diff', 'Segredos mascarados', 'Subir um container', 'Temas'];
 ---
 
 <Base title={titulo} description={descricao}>
@@ -143,951 +117,1102 @@ const SIM = [
     <meta property="og:type" content="website" />
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descricao} />
+    <meta property="og:image" content={`${MIDIA}/capa.webp`} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b0e13" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
-    />
-    <script
-      type="application/ld+json"
-      set:html={JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareApplication',
-        name: 'DevScope',
-        applicationCategory: 'DeveloperApplication',
-        operatingSystem: 'Linux, macOS, Windows',
-        description: descricao,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
-        codeRepository: GH,
-        author: { '@type': 'Person', name: 'Igor Fronza' },
-      })}
-    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Martian+Mono:wght@500;700&display=swap" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('rm');
+    </script>
   </Fragment>
 
-  <div class="ds">
-    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-
-    <header class="topo">
-      <nav class="nav" aria-label="Principal">
-        <a class="marca" href="#topo"><span class="mini" aria-hidden="true" style={mini('#1FA24C', '#D6A912', 2, 0, 8)}></span>devscope</a>
-        <div class="nav-links">
-          {NAV.map(([id, t]) => <a href={`#${id}`}>{t}</a>)}
-        </div>
-        <div class="nav-acoes">
-          <a class="btn btn-ghost btn-sm nav-gh" href={GH} rel="noopener">GitHub</a>
-          <a class="btn btn-primary btn-sm" href="#instalar">Instalar</a>
-        </div>
-      </nav>
-      <div class="progresso" id="progresso" aria-hidden="true"></div>
-    </header>
-
-    <main id="conteudo">
-      <!-- HERO -->
-      <section id="topo" class="sec hero">
-        <div class="caixa hero-in">
-          <div class="hero-txt" data-stagger>
-            <h1>O <span class="mono verde">htop</span><br />dos seus projetos.</h1>
-            <p class="lead">Containers, Git, CI, túneis, banco e saúde de todos os seus projetos numa tela só, dentro do terminal. Open source, em Go, para Linux, macOS e Windows.</p>
-
-            <div class="instala" data-instala>
-              <div class="instala-abas" role="tablist" aria-label="Sistema operacional">
-                <button role="tab" aria-selected="true" data-os="unix">Linux · macOS</button>
-                <button role="tab" aria-selected="false" data-os="win">Windows</button>
-              </div>
-              <div class="instala-cmd">
-                <code><span class="verde" data-prompt>$</span> <span data-cmd></span></code>
-                <button class="copiar" data-copiar aria-label="Copiar comando de instalação">Copiar</button>
-              </div>
-            </div>
-
-            <div class="cta-row">
-              <a class="btn btn-primary" href="#experimente">Experimentar agora <span class="cue" aria-hidden="true">↓</span></a>
-              <a class="btn btn-ghost" href={GH} rel="noopener">Ver no GitHub</a>
-            </div>
-          </div>
-
-          <figure class="hero-cubo" data-rv="zoom">
-            <div class="cubo" data-cubo aria-hidden="true"></div>
-            <figcaption>O cubo do modo relax do DevScope, que no terminal é desenhado em Braille: ele embaralha e depois desfaz cada movimento, na ordem inversa. Arraste para girar.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- GRAVAÇÃO -->
-      <section class="grav" aria-label="Gravação do DevScope">
-        <div class="caixa">
-            <figure class="hero-fig" data-rv="zoom">
-            <div class="janela">
-              <div class="janela-barra" aria-hidden="true"><i></i><i></i><i></i><span>~/projetos — devscope</span></div>
-              <video src={`${MIDIA}/overview.mp4`} poster={`${MIDIA}/overview.webp`} muted loop playsinline preload="metadata" data-video aria-label="Gravação do DevScope: lista de projetos com onda de estado, filtro, busca fuzzy, módulos, ajuda e temas" width="1200" height="686"></video>
-            </div>
-            <figcaption>Gravação real, contra projetos de demonstração.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- FAIXA -->
-      <section class="faixa" aria-label="Recursos">
-        <div class="marquee mono">
-          {[0, 1].map((k) => (
-            <div aria-hidden={k ? 'true' : undefined}>
-              {FAIXA.map((f, i) => <><span>{f}</span><i class="st" style={`--c:${FACES[i % 6]}`}></i></>)}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <!-- NÚMEROS -->
-      <section class="numeros" aria-label="Em números">
-        <div class="caixa numeros-grade" data-stagger="pop">
-          {NUMEROS.map(([n, t], i) => (
-            <div><b class:list={['mono', { verde: i === 4 }]}>{n}</b><span>{t}</span></div>
-          ))}
-        </div>
-      </section>
-
-      <!-- 01 POR QUE -->
-      <section id="por-que" class="sec">
-        <div class="caixa duas">
-          <div class="col-fixa">
-            <div class="fixa" data-rv="left">
-              <span class="mini" aria-hidden="true" style={mini('#DEDEDA', '#B32626', 2, 0)}></span>
-              <h2>Oito comandos para saber como estão seus projetos.</h2>
-              <p class="lead">Cada ferramenta enxerga uma unidade diferente: processo, container, serviço, repositório. Saber como está tudo numa segunda de manhã custa isso.</p>
-            </div>
-          </div>
-          <div class="col-larga">
-            <div class="cartao" data-rv>
-              <div class="cartao-cab"><span class="perigo mono">antes</span><span class="mono mudo">8 comandos · 8 formatos de saída</span></div>
-              <pre class="antes mono" data-stagger="left">{ANTES.map(([c, n]) => <span>{c} <i># {n}</i></span>)}</pre>
-              <p class="cartao-pe">E nenhum deles sabe que tudo aquilo é o mesmo projeto.</p>
-            </div>
-            <div class="cartao depois" data-rv="zoom">
-              <div class="cartao-cab"><span class="verde mono">depois</span><span class="mono mudo">1 comando · 1 tela</span></div>
-              <p class="cmd-grande mono"><span class="verde">$</span> devscope<span class="caret" aria-hidden="true"></span></p>
-              <p class="cinza">Ele varre o disco, detecta a stack e liga cada container, worker, porta, domínio e certificado ao projeto certo. Dali você também opera tudo.</p>
-              <div class="tags mono" data-stagger="pop">
-                {['containers', 'pm2', 'git', 'ci', 'portas', 'nginx', 'ssl'].map((t) => <span>{t}</span>)}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PILARES -->
-      <section class="caixa pilares-sec" aria-label="Em 30 segundos">
-        <div class="pilares" data-stagger>
-          {PILARES.map(([i, t, d]) => (
-            <div><span class="mini" aria-hidden="true" style={mini(i, i)}></span><h3>{t}</h3><p>{d}</p></div>
-          ))}
-        </div>
-      </section>
-
-      <!-- EXPERIMENTE — simulador -->
-      <section id="experimente" class="sec sim-sec">
-        <div class="caixa">
-          <div class="cab" data-rv>
-            <span class="mini" aria-hidden="true" style={mini('#1FA24C', '#D6A912', 1, 1)}></span>
-            <h2>Abra o DevScope aqui mesmo.</h2>
-            <p class="lead">Um simulador com dados de mentira, mas as mesmas teclas. Use as setas e <span class="kbd">Enter</span>, ou toque nos botões embaixo da tela.</p>
-          </div>
-
-          <div class="sim" id="sim" data-rv="zoom" tabindex="0" role="application" aria-label="Simulador do DevScope. Setas movem, Enter abre o Git, c abre os containers, Esc volta, interrogação abre a ajuda.">
-            <div class="janela">
-              <div class="janela-barra" aria-hidden="true"><i></i><i></i><i></i><span id="sim-titulo">~/projetos — devscope</span></div>
-              <div class="sim-tela mono" id="sim-tela" aria-live="polite"></div>
-              <div class="sim-teclas" role="group" aria-label="Teclas do simulador">
-                <button class="kbd" data-k="ArrowUp" aria-label="Seta para cima">↑</button>
-                <button class="kbd" data-k="ArrowDown" aria-label="Seta para baixo">↓</button>
-                <button class="kbd" data-k="Enter">Enter · Git</button>
-                <button class="kbd" data-k="c">c · Containers</button>
-                <button class="kbd" data-k="x" id="sim-x" hidden>x · parar/iniciar</button>
-                <button class="kbd" data-k="?">? · Ajuda</button>
-                <button class="kbd" data-k="Escape">Esc · Voltar</button>
-              </div>
-            </div>
-          </div>
-          <p class="sim-nota">Clique na tela do simulador para o teclado funcionar nela.</p>
-        </div>
-      </section>
-
-      <!-- 03 GIT -->
-      <section id="git" class="sec fundo2">
-        <div class="caixa">
-          <div class="cab cab-linha" data-rv>
-            <div><span class="mini" aria-hidden="true" style={mini('#D6A912', '#2563C7', 0, 2)}></span><h2>Git, sem sair do terminal.</h2></div>
-            <p class="lead">Aperte <span class="kbd">Enter</span> num projeto e o Git dele está ali, sem <code class="mono">cd</code> e sem decorar flag.</p>
-          </div>
-          <div class="lado">
-            <figure class="lado-m" data-rv="zoom">
-              <div class="janela"><video src={`${MIDIA}/git.mp4`} poster={`${MIDIA}/git.webp`} muted loop playsinline preload="none" data-video aria-label="Módulo Git do DevScope: branches, commits, diff, Git Graph, stage, commit, log de comandos e stashes" width="1200" height="686"></video></div>
-            </figure>
-            <div class="lado-t">
-              <ul class="atalhos-lista" data-stagger="right">
-                {GIT.map(([t, ks]) => (
-                  <li><span>{t}</span><span class="ks">{ks.map((k) => <span class="kbd">{k}</span>)}</span></li>
-                ))}
-              </ul>
-              <div class="aviso" data-rv>
-                <span class="kbd">Ctrl L</span>
-                <p><strong>Nada acontece escondido.</strong> <span>O log mostra o <code class="mono">git</code> exato que rodou, com a saída.</span></p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 04 DOCKER -->
-      <section id="docker" class="sec">
-        <div class="caixa">
-          <div class="cab cab-linha" data-rv>
-            <div><span class="mini" aria-hidden="true" style={mini('#2563C7', '#D97316', 2, 2)}></span><h2>Docker, por projeto.</h2></div>
-            <p class="lead"><span class="kbd">c</span> abre os containers só daquele projeto. O postgres do projeto A não se mistura com o do B.</p>
-          </div>
-          <div class="lado lado-inv">
-            <div class="lado-t">
-              <div class="grade-cards" data-stagger>
-                {DOCKER.map(([t, d]) => <div class="card lift"><b>{t}</b><span>{d}</span></div>)}
-              </div>
-              <div class="aviso azul" data-rv>
-                <p><strong>Segredos mascarados.</strong> <span>Pode abrir em call e tirar print.</span></p>
-                <code class="mono">POSTGRES_PASSWORD=<i>s3••••••••</i></code>
-              </div>
-              <p class="cinza" data-rv>E quando o projeto pede: módulos de <strong>Swarm</strong> e <strong>Kubernetes</strong>.</p>
-            </div>
-            <figure class="lado-m" data-rv="zoom">
-              <div class="janela"><video src={`${MIDIA}/docker.mp4`} poster={`${MIDIA}/docker.webp`} muted loop playsinline preload="none" data-video aria-label="Módulo Containers do DevScope: lista, portas com preview HTTP, logs, métricas, env com segredos mascarados, parar e iniciar" width="1200" height="686"></video></div>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      <!-- 05 MÓDULOS -->
-      <section id="modulos" class="sec fundo2">
-        <div class="caixa duas">
-          <div class="col-fixa">
-            <div class="fixa" data-rv="left">
-              <span class="mini" aria-hidden="true" style={mini('#B32626', '#1FA24C', 0, 0)}></span>
-              <h2>15 módulos em seis faces.</h2>
-              <p class="lead">Seis categorias, cada uma com a cor de uma face do cubo. Um módulo só aparece quando faz sentido para o projeto aberto: projeto Go sem Docker não mostra containers, e <span class="kbd">t</span> mostra todos.</p>
-            </div>
-          </div>
-          <div class="modulos col-larga">
-            <div class="modulos-cab mono"><span>CATEGORIA</span><span>MÓDULOS</span></div>
-            <div data-stagger="left" data-step="110">
-              {MODULOS.map(([cat, cor, tx, mods, d]) => (
-                <div class="modulo row-hover" style={`--cor:${cor};--tx:${tx}`}>
-                  <b class="mono"><span class="mini" aria-hidden="true" style={mini(cor, cor, 0, 0, 7)}></span>{cat}</b>
-                  <div><div>{mods.map((m) => <span class="mono">{m}</span>)}</div><p>{d}</p></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 06 ENTREGA -->
-      <section id="deploy" class="sec">
-        <div class="caixa">
-          <div class="cab" data-rv>
-            <span class="mini" aria-hidden="true" style={mini('#1FA24C', '#DEDEDA', 1, 0)}></span>
-            <h2>Lançar e publicar sem esquecer passo.</h2>
-            <p class="lead">Ele confere o que bloqueia antes de agir, mostra o que vai fazer e desfaz quando algo dá errado.</p>
-          </div>
-          <div class="duplo" data-stagger data-step="160">
-            <div class="painel lift">
-              <div class="painel-cab"><h3>Releases</h3><span class="mono mudo">em qualquer repositório git</span></div>
-              <ol class="passos">
-                <li><span class="mono">1</span><span>Mostra a última versão e sugere a próxima: patch, minor ou major.</span></li>
-                <li><span class="mono">2</span><span>Bloqueia alteração sem commit, commit não enviado e branch sem upstream.</span></li>
-                <li><span class="mono">3</span><span><span class="kbd">Enter</span> cria a tag anotada, envia e acompanha o workflow até publicar.</span></li>
-              </ol>
-              <p class="painel-pe">Falta <code class="mono">release.yml</code> ou <code class="mono">CHANGELOG.md</code>? Ele avisa antes de tentar.</p>
-            </div>
-            <div class="painel lift">
-              <div class="painel-cab"><h3>Publicar no nginx</h3></div>
-              <p class="cinza">Nenhum caminho nem porta digitados. Slug, porta, build e perfil são detectados, e a <code class="mono">.inc</code> aparece pronta antes.</p>
-              <div class="term mono">
-                <p><span class="verde">$</span> devscope nginx publish meu-app</p>
-                <div data-stagger="left" data-step="260" data-base="200">
-                  <p><span class="verde">✓</span> escreve sites/meu-app.inc <i>(anterior → .bak)</i></p>
-                  <p><span class="verde">✓</span> nginx -t <i>(recusou? desfaz tudo)</i></p>
-                  <p><span class="verde">✓</span> nginx -s reload</p>
-                  <p><span class="verde">✓</span> smoke test <i>301 · 200 · sem 502</i></p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 07 ATALHOS -->
-      <section id="atalhos" class="sec fundo2">
-        <div class="caixa duas">
-          <div class="col-fixa">
-            <div class="fixa" data-rv="left">
-              <span class="mini" aria-hidden="true" style={mini('#D97316', '#2563C7', 2, 1)}></span>
-              <h2>Tudo tem atalho, em três camadas.</h2>
-              <p class="lead">Global, contextual e local, e a local vence. <span class="kbd">?</span> mostra tudo. Seus comandos ficam em <span class="kbd">1</span>…<span class="kbd">0</span>, e seu agente de IA abre na pasta do projeto.</p>
-            </div>
-          </div>
-          <div class="grade-atalhos col-larga" data-stagger="pop" data-step="55">
-            {ATALHOS.map(([k, t]) => <div class="lift"><span class="kbd">{k}</span><span>{t}</span></div>)}
-          </div>
-        </div>
-      </section>
-
-      <!-- 08 ARQUITETURA -->
-      <section id="arquitetura" class="sec">
-        <div class="caixa">
-          <div class="cab cab-linha" data-rv>
-            <div><span class="mini" aria-hidden="true" style={mini('#B32626', '#D6A912', 0, 1)}></span><h2>Coleta em paralelo, sem congelar a tela.</h2></div>
-            <p class="lead">A UI desenha o último snapshot e segue, sem esperar um <code class="mono">docker inspect</code> lento.</p>
-          </div>
-          <div class="arch" data-stagger data-step="150">
-            <div class="arch-col">
-              <p class="mono mudo">COLETORES · em paralelo</p>
-              <p class="chip mono">disco → detectores de framework</p>
-              <div class="arch-grade">
-                <p class="chip mono" style="--c:var(--c-run)">docker</p>
-                <p class="chip mono" style="--c:var(--c-run)">pm2</p>
-                <p class="chip mono" style="--c:var(--c-code)">git</p>
-                <p class="chip mono" style="--c:var(--c-net)">health · ssl</p>
-                <p class="chip mono" style="--c:var(--c-net);grid-column:span 2">nginx · portas</p>
-              </div>
-            </div>
-            <svg class="seta" aria-hidden="true" width="56" height="24" viewBox="0 0 56 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h50M44 4l8 8-8 8"></path></svg>
-            <div class="arch-no verde-no"><p class="mono verde">STATESTORE</p><b>Snapshot imutável</b><span>a UI nunca lê dado mutável</span></div>
-            <svg class="seta" aria-hidden="true" width="56" height="24" viewBox="0 0 56 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h50M44 4l8 8-8 8"></path></svg>
-            <div class="arch-no"><p class="mono mudo">TERMINAL</p><b>Bubble Tea UI</b><span>modelo Elm</span></div>
-          </div>
-          <div class="arch-pe" data-rv>
-            <p class="mono cinza">Go 1.24+ · Bubble Tea · Lip Gloss · Cobra + Viper</p>
-            <a href={`${GH}/blob/main/docs/ARCHITECTURE.md`} rel="noopener">Ler ARCHITECTURE.md →</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- 09 CLI / CONFIG -->
-      <section id="config" class="fundo2 borda">
-        <div class="caixa duplo-cod" data-stagger data-step="140">
-          <div>
-            <span class="mini" aria-hidden="true" style={mini('#DEDEDA', '#1FA24C', 1, 2)}></span>
-            <h3>Também para scripts e automação.</h3>
-            <pre class="cod mono"><span class="verde">$</span> devscope scan --json   <i># snapshot em JSON</i>
-<span class="verde">$</span> devscope watch         <i># painel com auto-refresh</i>
-<span class="verde">$</span> devscope version       <i># versão, commit e build</i></pre>
-          </div>
-          <div>
-            <span class="mini" aria-hidden="true" style={mini('#D6A912', '#B32626', 2, 0)}></span>
-            <h3>Preferências que valem na hora.</h3>
-            <pre class="cod mono"><i># ~/.config/devscope/user_config.txt</i>
-<b>Theme:</b> dracula-vivid
-<b>Commands:</b> {'{ "1": {"name": "Lazygit", "command": "lazygit"} }'}
-<b>AI:</b> claude</pre>
-            <p class="cinza peq"><span class="kbd">⇧ C</span> edita dentro do app, sem reiniciar. Toda chave aceita env com prefixo <code class="mono">DEVSCOPE_</code>.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- CTA -->
-      <section id="instalar" class="sec cta borda">
-        <div class="caixa cta-in">
-          <div class="cta-txt" data-stagger>
-            <div class="resolvido" aria-hidden="true">{FACES.map((f) => <span class="mini" style={mini(f, f, 0, 0, 12)}></span>)}</div>
-            <h2>Todos os projetos<br />numa tela.</h2>
-            <p class="lead">Instale em um comando e rode <code class="mono">devscope</code>. Para desinstalar, basta apagar um arquivo.</p>
-            <div class="cta-row">
-              <a class="btn btn-primary" href={GH} rel="noopener">Dar uma estrela no GitHub</a>
-              <a class="btn btn-ghost" href={`${GH}/releases`} rel="noopener">Baixar binário</a>
-            </div>
-          </div>
-          <div class="cta-cmd" data-rv="right">
-            <div class="instala grande" data-instala>
-              <div class="instala-abas" role="tablist" aria-label="Sistema operacional">
-                <button role="tab" aria-selected="true" data-os="unix">Linux · macOS</button>
-                <button role="tab" aria-selected="false" data-os="win">Windows</button>
-              </div>
-              <div class="instala-corpo mono"><span class="verde" data-prompt>$</span> <span data-cmd></span></div>
-              <div class="instala-pe">
-                <span>Detecta sistema e arquitetura, confere o checksum.</span>
-                <button class="copiar" data-copiar aria-label="Copiar comando de instalação">Copiar</button>
-              </div>
-            </div>
-            <p class="mudo peq">Binários com checksum para Linux, macOS e Windows, x64 e ARM64. Ou build from source com Go 1.24+.</p>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="rodape">
-      <div class="caixa rodape-in">
-        <p><span class="mini" aria-hidden="true" style={mini('#1FA24C', '#D6A912', 2, 0, 8)}></span> <b class="mono">devscope</b> <span class="mudo">Open source, licença MIT.</span></p>
-        <nav aria-label="Rodapé">
-          <a href={GH} rel="noopener">GitHub</a>
-          <a href={`${GH}/issues/new?template=bug_report.md`} rel="noopener">Reportar bug</a>
-          <a href={`${GH}/issues/new?template=feature_request.md`} rel="noopener">Sugerir feature</a>
-          <a href={`${BASE}#projetos`}>← Portfólio de Igor Fronza</a>
-        </nav>
+<div class="dv">
+  <header class="nav">
+    <nav class="nav-in" aria-label="Seções">
+      <a class="marca" href="#topo"><span class="losango" aria-hidden="true">◆</span>devscope</a>
+      <div class="nav-links">
+        <a href="#experimente">Experimente</a>
+        <a href="#gravacoes">Gravações</a>
+        <a href="#modulos">Módulos</a>
+        <a href="#operar">Operar</a>
+        <a href="#instalar">Instalar</a>
       </div>
-    </footer>
-  </div>
+      <div class="nav-acoes">
+        <a class="lnk" href={BASE}>portfólio</a>
+        <a class="btn btn-sm" href={GH} target="_blank" rel="noopener">Código</a>
+      </div>
+    </nav>
+  </header>
 
-  <script is:inline define:vars={{ SIM, RAW }}>
-    (function () {
-      var doc = document;
-      var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  <main>
+    <!-- TOPO: o cubo preso ao scroll -->
+    <section id="topo" class="hero" data-hero>
+      <div class="pin">
+        <div class="hero-txt" data-titulo>
+          <h1>DevScope</h1>
+          <p class="lead">O htop dos seus projetos.</p>
+          <p class="sub">Containers, Git, CI, túneis, banco e saúde de todos os seus projetos numa tela só, dentro do terminal. Um binário em Go, sem configurar nada.</p>
+          <div class="instala" data-instala>
+            <div class="so" role="group" aria-label="Sistema">
+              <button type="button" aria-pressed="true" data-so="unix">Linux · macOS</button>
+              <button type="button" aria-pressed="false" data-so="win">Windows</button>
+            </div>
+            <div class="cmd-linha">
+              <code data-cmd={INSTALA.unix} data-cmd-win={INSTALA.win}><span class="pr" aria-hidden="true">$</span> <span data-cmd-txt>{INSTALA.unix}</span></code>
+              <button type="button" class="copia" data-copia aria-label="Copiar o comando de instalação">Copiar</button>
+            </div>
+          </div>
+          <p class="meta">v{VERSAO} · MIT · Linux, macOS e Windows · <a class="lnk" href={GH} target="_blank" rel="noopener">código no GitHub</a></p>
+        </div>
 
-      /* ---- instalar: abas + copiar (as duas caixas andam juntas) ---- */
-      var os = 'unix';
-      var CMD = {
-        unix: ['$', 'curl -fsSL ' + RAW + '/install.sh | bash'],
-        win: ['PS>', 'irm ' + RAW + '/install.ps1 | iex'],
-      };
-      function pintaInstala() {
-        doc.querySelectorAll('[data-prompt]').forEach(function (el) { el.textContent = CMD[os][0]; });
-        doc.querySelectorAll('[data-cmd]').forEach(function (el) { el.textContent = CMD[os][1]; });
-        doc.querySelectorAll('[data-os]').forEach(function (b) {
-          b.setAttribute('aria-selected', String(b.dataset.os === os));
-        });
-      }
-      doc.querySelectorAll('[data-os]').forEach(function (b) {
-        b.addEventListener('click', function () { os = b.dataset.os; pintaInstala(); });
-      });
-      doc.querySelectorAll('[data-copiar]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          try { navigator.clipboard.writeText(CMD[os][1]); } catch (e) {}
-          b.textContent = '✓ Copiado';
-          b.classList.add('ok');
-          setTimeout(function () { b.textContent = 'Copiar'; b.classList.remove('ok'); }, 1800);
-        });
-      });
-      pintaInstala();
+        <div class="cubo-wrap" data-cubo-wrap aria-hidden="true"><div class="cubo" data-cubo></div></div>
 
-      /* ---- barra de progresso de leitura ---- */
-      var barra = doc.getElementById('progresso');
-      function progresso() {
-        var h = doc.documentElement;
-        var max = h.scrollHeight - h.clientHeight;
-        barra.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, h.scrollTop / max) : 0) + ')';
-      }
-      addEventListener('scroll', progresso, { passive: true });
-      progresso();
+        <ul class="antes" aria-hidden="true">
+          {ANTES.map(([c, n]) => <li data-antes><code>{c}</code><small>{n}</small></li>)}
+        </ul>
+        <ul class="cats" aria-hidden="true">
+          {CATEGORIAS.map((c) => <li data-cat style={`--c:${c.cor}`}><i></i><b>{c.nome}</b><small>{c.mods.length} {c.mods.length === 1 ? 'módulo' : 'módulos'}</small></li>)}
+        </ul>
 
-      /* ---- vídeos: tocam só à vista; com movimento reduzido ficam com controles ---- */
-      var videos = doc.querySelectorAll('[data-video]');
-      if (reduz || !('IntersectionObserver' in window)) {
-        videos.forEach(function (v) { v.controls = true; v.preload = 'metadata'; });
-      } else {
-        var vo = new IntersectionObserver(function (es) {
-          es.forEach(function (e) {
-            if (e.isIntersecting) { e.target.play().catch(function () {}); } else { e.target.pause(); }
-          });
-        }, { threshold: 0.25 });
-        videos.forEach(function (v) { vo.observe(v); });
-      }
+        <div class="hero-tui" data-hero-tui aria-hidden="true">
+          <div class="janela" data-janela-hero><div class="cam"><div class="tui" data-tui-hero></div></div></div>
+        </div>
 
-      /* ---- revelação ---- */
-      if (!reduz && 'IntersectionObserver' in window) {
-        doc.documentElement.classList.add('anim');
-        doc.querySelectorAll('[data-stagger]').forEach(function (g) {
-          var step = parseInt(g.getAttribute('data-step'), 10) || 90;
-          var base = parseInt(g.getAttribute('data-base'), 10) || 0;
-          Array.prototype.forEach.call(g.children, function (c, i) { c.style.transitionDelay = (base + i * step) + 'ms'; });
-        });
-        var io = new IntersectionObserver(function (es) {
-          es.forEach(function (e) {
-            if (!e.isIntersecting) return;
-            e.target.classList.add('in');
-            io.unobserve(e.target);
-          });
-        }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
-        doc.querySelectorAll('[data-rv], [data-stagger]').forEach(function (el) { io.observe(el); });
-      }
+        <p class="legenda" data-leg="0">Numa segunda de manhã, saber como estão os projetos custa oito comandos com oito formatos de saída. Nenhum deles sabe que tudo aquilo é o mesmo projeto.</p>
+        <p class="legenda" data-leg="1">O DevScope varre o disco, detecta a stack e liga containers, workers, portas, domínios e certificados ao projeto certo.</p>
+        <p class="legenda" data-leg="2">Os módulos ficam em seis categorias. Nesta página, cada categoria leva a cor de uma face do cubo.</p>
+        <p class="legenda" data-leg="3">Uma linha por projeto. A onda em Braille diz o estado: verde subindo está no ar, vermelho baixo está parado.</p>
+      </div>
+    </section>
 
-      /* ---- cubo mágico: mesma lógica do modo relax (relax_cube.go) ----
-         27 cubinhos com posição e orientação inteiras; cada giro de camada é 90° e
-         o embaralhamento guarda os movimentos para desfazer na ordem inversa. */
-      doc.querySelectorAll('[data-cubo]').forEach(function (el) {
-        var S = parseFloat(getComputedStyle(el).getPropertyValue('--s')) || 60;
-        var COR = ['#B32626', '#D97316', '#DEDEDA', '#D6A912', '#1FA24C', '#2563C7']; /* +x -x +y -y +z -z */
-        var FACE = ['rotateY(90deg)', 'rotateY(-90deg)', 'rotateX(-90deg)', 'rotateX(90deg)', '', 'rotateY(180deg)'];
-        var LADO = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
-        var EIXO = ['rotateX', 'rotateY', 'rotateZ'];
-        var giro = doc.createElement('div'); giro.className = 'cubo-giro'; el.appendChild(giro);
-        var cubos = [];
-        for (var x = -1; x <= 1; x++) for (var y = -1; y <= 1; y++) for (var z = -1; z <= 1; z++) {
-          var p = [x, y, z], d = doc.createElement('div');
-          d.className = 'cb';
-          d.innerHTML = FACE.map(function (t, f) {
-            var fora = p[LADO[f][0]] === LADO[f][1];
-            return '<i' + (fora ? ' class="s"' : '') + ' style="transform:' + t + ' translateZ(' + S / 2 + 'px)' + (fora ? ';--c:' + COR[f] : '') + '"></i>';
-          }).join('');
-          giro.appendChild(d);
-          cubos.push({ el: d, p: p, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
-        }
-        /* giro de 90° de um vetor inteiro, no mesmo sentido do rotateX/Y/Z(+90deg) do CSS */
-        function rot(v, ax, s) {
-          var a = v[0], b = v[1], c = v[2];
-          if (ax === 0) return s > 0 ? [a, -c, b] : [a, c, -b];
-          if (ax === 1) return s > 0 ? [c, b, -a] : [-c, b, a];
-          return s > 0 ? [-b, a, c] : [b, -a, c];
-        }
-        function base(c) {
-          var R = c.R;
-          return 'translate3d(' + c.p[0] * S + 'px,' + c.p[1] * S + 'px,' + c.p[2] * S + 'px) matrix3d(' +
-            R[0].concat(0, R[1], 0, R[2], 0, 0, 0, 0, 1).join(',') + ')';
-        }
-        cubos.forEach(function (c) { c.el.style.transform = base(c); });
+    <!-- EXPERIMENTE: a TUI que roda sozinha e aceita teclado -->
+    <section id="experimente" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>Teste o teclado dele aqui.</h2>
+          <p>A TUI abaixo foi refeita para esta página, com projetos de demonstração. Ela roda sozinha; clique nela e use as setas, <kbd>Enter</kbd>, <kbd>Tab</kbd>, <kbd>c</kbd>, <kbd>r</kbd>, <kbd>s</kbd>, <kbd>/</kbd>, <kbd>⇧ T</kbd> e <kbd>Esc</kbd>.</p>
+        </header>
 
-        var yaw = 0.62, pit = -0.5, mov = null, fila = [], hist = [], pausa = 0, resolvendo = true, vivo = false, ultimo = 0, arr = null;
-        function vista() { giro.style.transform = 'rotateX(' + pit + 'rad) rotateY(' + yaw + 'rad)'; }
-        function embaralha() {
-          var n = 20 + Math.floor(Math.random() * 12), ax = -1;
-          for (var i = 0; i < n; i++) {
-            var novo; do { novo = Math.floor(Math.random() * 3); } while (novo === ax);
-            ax = novo;
-            fila.push({ ax: ax, l: Math.floor(Math.random() * 3) - 1, s: Math.random() < 0.5 ? 1 : -1 });
-          }
-        }
-        function quadro(t) {
-          if (!vivo) return;
-          var dt = ultimo ? Math.min(0.1, (t - ultimo) / 1000) : 0; ultimo = t;
-          if (!arr) yaw += dt * 0.42;
-          vista();
-          if (!mov && t >= pausa) {
-            if (fila.length) { mov = fila.shift(); mov.t0 = t; mov.cs = cubos.filter(function (c) { return c.p[mov.ax] === mov.l; }); }
-            else if (!resolvendo) {
-              fila = hist.reverse().map(function (m) { return { ax: m.ax, l: m.l, s: -m.s }; });
-              hist = []; resolvendo = true; pausa = t + 2200;
-            } else { resolvendo = false; embaralha(); pausa = t + 1200; }
-          }
-          if (mov) {
-            var k = Math.min(1, (t - mov.t0) / 300);
-            var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-            mov.cs.forEach(function (c) { c.el.style.transform = EIXO[mov.ax] + '(' + 90 * mov.s * e + 'deg) ' + base(c); });
-            if (k === 1) {
-              mov.cs.forEach(function (c) {
-                c.p = rot(c.p, mov.ax, mov.s);
-                c.R = c.R.map(function (col) { return rot(col, mov.ax, mov.s); });
-                c.el.style.transform = base(c);
-              });
-              if (!resolvendo) hist.push(mov);
-              mov = null;
-            }
-          }
-          requestAnimationFrame(quadro);
-        }
-        vista();
-        el.addEventListener('pointerdown', function (e) { arr = { x: e.clientX, y: e.clientY, yaw: yaw, pit: pit }; el.setPointerCapture(e.pointerId); });
-        el.addEventListener('pointermove', function (e) {
-          if (!arr) return;
-          yaw = arr.yaw + (e.clientX - arr.x) * 0.012;
-          pit = Math.max(-1.3, Math.min(1.3, arr.pit - (e.clientY - arr.y) * 0.012));
-          vista();
-        });
-        ['pointerup', 'pointercancel'].forEach(function (n) { el.addEventListener(n, function () { arr = null; }); });
-        if (reduz || !('IntersectionObserver' in window)) return;
-        new IntersectionObserver(function (es) {
-          var antes = vivo; vivo = es[0].isIntersecting;
-          if (vivo && !antes) { ultimo = 0; requestAnimationFrame(quadro); }
-        }).observe(el);
-      });
+        <figure class="cena" data-rv>
+          <div class="palco" data-palco tabindex="0" role="application" aria-label="TUI de demonstração do DevScope. Setas navegam, Enter abre o Git, c abre os containers, Tab troca de módulo, r inicia, s para, barra filtra, Shift T troca o tema e Esc volta.">
+            <div class="janela" data-janela><div class="cam" data-cam><div class="tui" data-tui></div></div></div>
+            <div class="hud" data-hud aria-hidden="true"></div>
+          </div>
+          <figcaption class="controle">
+            <ol class="caps" data-caps>{CAPITULOS.map((c) => <li>{c}</li>)}</ol>
+            <p class="aviso-ctl" data-aviso-ctl hidden>O teclado é seu. <kbd>Esc</kbd> volta para a lista.</p>
+            <div class="ctl-btns">
+              <button type="button" class="btn btn-sm" data-pausa aria-pressed="false">Pausar</button>
+              <button type="button" class="btn btn-sm" data-recomeca>Rever a demonstração</button>
+            </div>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
 
-      /* ---- simulador ---- */
-      var raiz = doc.getElementById('sim');
-      var tela = doc.getElementById('sim-tela');
-      var titulo = doc.getElementById('sim-titulo');
-      var btnX = doc.getElementById('sim-x');
-      var st = { v: 'lista', i: 0, j: 0 }; /* v: lista | git | ct | ajuda */
-      var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-      var cur = function () { return SIM[st.i]; };
-      var rodape = function (txt) { return '<p class="sim-pe">' + txt + '</p>'; };
+    <!-- GRAVAÇÕES reais -->
+    <section id="gravacoes" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>O app de verdade, gravado.</h2>
+          <p>As mesmas gravações do README: o DevScope rodando contra projetos de demonstração.</p>
+        </header>
+        <div class="grav" data-rv>
+          <div class="grav-abas" role="tablist" aria-label="Gravações">
+            {GRAVACOES.map((g, i) => (
+              <button type="button" role="tab" id={`aba-${g.id}`} aria-controls={`gv-${g.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-gaba={i}>{g.aba}</button>
+            ))}
+          </div>
+          {GRAVACOES.map((g, i) => (
+            <div class="grav-painel" role="tabpanel" id={`gv-${g.id}`} aria-labelledby={`aba-${g.id}`} hidden={i !== 0} data-gpainel={i}>
+              <div class="grav-video">
+                <video muted loop playsinline controls preload={i === 0 ? 'metadata' : 'none'} poster={`${MIDIA}/${g.poster}`} aria-label={`Gravação: ${g.t}`}>
+                  <source src={`${MIDIA}/${g.video}`} type="video/mp4" />
+                </video>
+              </div>
+              <div class="grav-txt">
+                <h3>{g.t}</h3>
+                <ol class="passos">
+                  {g.passos.map(([t, d, k]) => <li><span><b>{t}</b>{d && <>: {d}</>}</span><kbd>{k}</kbd></li>)}
+                </ol>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
 
-      function viewLista() {
-        titulo.textContent = '~/projetos — devscope';
-        return '<p class="sim-h"><b>PROJETOS</b> <i>' + SIM.length + ' encontrados</i></p>' +
-          SIM.map(function (p, k) {
-            var ligado = p.on || p.ct.some(function (c) { return c[2]; });
-            var onda = ligado && p.on ? '<span class="verde">' + p.w + '</span>' : '<span class="perigo">' + p.w + '</span>';
-            return '<p class="sim-l' + (k === st.i ? ' sel' : '') + '">' + onda + '<span>' + esc(p.n) + '</span><em class="' + (p.on ? '' : 'perigo') + '">' + esc(p.s) + '</em></p>';
-          }).join('') +
-          rodape('↑↓ mover · Enter git · c containers · ? ajuda');
-      }
-      function viewGit() {
-        var p = cur(), g = p.git, c = g.c[st.j];
-        titulo.textContent = p.n + ' — git';
-        return '<p class="sim-h"><b>GIT</b> <i>' + esc(p.n) + ' · ' + esc(g.b) + (g.sujo ? ' · <u>' + g.sujo + ' alterações</u>' : ' · limpo') + '</i></p>' +
-          g.c.map(function (x, k) {
-            return '<p class="sim-l' + (k === st.j ? ' sel' : '') + '"><span class="acento">' + x[0] + '</span><span>' + esc(x[1]) + '</span></p>';
-          }).join('') +
-          '<div class="sim-diff">' + c[2].map(function (l) {
-            return '<p class="' + (l[0] === '+' ? 'mais' : 'menos') + '">' + esc(l) + '</p>';
-          }).join('') + '</div>' +
-          rodape('↑↓ commits · Esc voltar');
-      }
-      function viewCt() {
-        var p = cur(), c = p.ct[st.j];
-        titulo.textContent = p.n + ' — containers';
-        return '<p class="sim-h"><b>CONTAINERS</b> <i>' + esc(p.n) + '</i></p>' +
-          p.ct.map(function (x, k) {
-            return '<p class="sim-l' + (k === st.j ? ' sel' : '') + '"><span class="' + (x[2] ? 'verde' : 'perigo') + '">' + (x[2] ? '●' : '○') + '</span><span>' + esc(x[0]) + '</span><em>:' + esc(x[1]) + ' · cpu ' + esc(x[3]) + '</em></p>';
-          }).join('') +
-          '<div class="sim-diff"><p>' + (c[2] ? 'GET :' + esc(c[1]) + ' → <span class="verde">200 OK</span> · 12 ms' : '<span class="perigo">parado</span> · x inicia') + '</p>' +
-          '<p>POSTGRES_PASSWORD=<span class="azul">s3••••••••</span></p></div>' +
-          rodape('↑↓ mover · x parar/iniciar · Esc voltar');
-      }
-      function viewAjuda() {
-        titulo.textContent = 'ajuda — devscope';
-        return '<p class="sim-h"><b>ATALHOS</b></p>' +
-          [['↑ ↓', 'mover na lista'], ['Enter', 'abrir o Git do projeto'], ['c', 'abrir os containers'], ['x', 'parar/iniciar container'], ['Esc', 'voltar um nível'], ['?', 'esta ajuda']]
-            .map(function (a) { return '<p class="sim-l"><span class="acento">' + a[0] + '</span><span>' + a[1] + '</span></p>'; }).join('') +
-          rodape('Esc voltar · no app real: / filtra, Ctrl P busca fuzzy, Tab troca de módulo');
-      }
-      function pinta() {
-        tela.innerHTML = { lista: viewLista, git: viewGit, ct: viewCt, ajuda: viewAjuda }[st.v]();
-        btnX.hidden = st.v !== 'ct';
-      }
-      function tecla(k) {
-        var n = st.v === 'lista' ? SIM.length : st.v === 'git' ? cur().git.c.length : st.v === 'ct' ? cur().ct.length : 0;
-        var campo = st.v === 'lista' ? 'i' : 'j';
-        if (k === 'ArrowDown' && n) st[campo] = (st[campo] + 1) % n;
-        else if (k === 'ArrowUp' && n) st[campo] = (st[campo] + n - 1) % n;
-        else if (k === 'Enter' && st.v === 'lista') { st.v = 'git'; st.j = 0; }
-        else if (k === 'c' && st.v === 'lista') { st.v = 'ct'; st.j = 0; }
-        else if (k === 'x' && st.v === 'ct') { var c = cur().ct[st.j]; c[2] = !c[2]; c[3] = c[2] ? '1%' : '—'; }
-        else if (k === '?') st.v = 'ajuda';
-        else if (k === 'Escape' && st.v !== 'lista') st.v = 'lista';
-        else return false;
-        pinta();
-        return true;
-      }
-      raiz.addEventListener('keydown', function (e) {
-        /* botão focado mantém o clique nativo; sem isto Enter num botão viraria "abrir Git" */
-        if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('button')) return;
-        if (tecla(e.key)) e.preventDefault();
-      });
-      raiz.querySelectorAll('[data-k]').forEach(function (b) {
-        b.addEventListener('click', function () { tecla(b.dataset.k); });
-      });
-      pinta();
-    })();
-  </script>
-</Base>
+    <!-- MÓDULOS: as faces -->
+    <section id="modulos" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>Seis categorias, uma pergunta cada.</h2>
+          <p>Cada módulo aparece só quando faz sentido para o projeto aberto: um projeto Go sem Docker não mostra a aba de containers, e <kbd>t</kbd> mostra todos. No app, a cor da categoria acompanha o módulo no cabeçalho, na borda do trilho e no foco do painel.</p>
+        </header>
+        <ul class="faces">
+          {CATEGORIAS.map((c, i) => (
+            <li class="face-item" data-rv style={`--c:${c.cor};--fora:${c.fora}`}>
+              <div class="face" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, k) => <i class:list={{ fora: k === (i * 4 + 2) % 9 }}></i>)}
+              </div>
+              <div class="face-txt">
+                <h3>{c.nome}</h3>
+                {c.p && <p class="pergunta">{c.p}</p>}
+                <p class="mods">{c.mods.join(' · ')}</p>
+                <p class="desc">{c.d}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p class="nota" data-rv>Também no pacote: health checks HTTP e TCP, validade de SSL, portas abertas, workers PM2, <code>docker compose up</code>, <code>down</code> e <code>restart</code>, deploy com confirmação e Git Graph.</p>
+      </div>
+    </section>
+
+    <!-- OPERAR: releases e nginx -->
+    <section id="operar" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>Ele opera, com o freio puxado.</h2>
+          <p>Commit, release, deploy e publicação saem dali mesmo. Antes de cada passo que muda alguma coisa, o DevScope confere o que pode dar errado e mostra o que vai rodar.</p>
+        </header>
+        <div class="operar">
+          <article class="op" data-rv>
+            <h3><span class="tag" style="--c:#D6A912">CÓDIGO</span>Releases</h3>
+            <p>Mostra a última versão, quantos commits entram e sugere a próxima (patch, minor ou major). <kbd>Enter</kbd> cria a tag anotada e envia; se houver workflow de release, a tela acompanha até publicar. Sem workflow ou sem CHANGELOG, ele oferece criar os dois.</p>
+            <div class="checks" data-checks>
+              <p class="checks-t">Bloqueiam o lançamento</p>
+              <ul>{RELEASE_BLOQUEIA.map((t) => <li class="bloq"><i aria-hidden="true">✗</i>{t}</li>)}</ul>
+              <p class="checks-t">Só avisam</p>
+              <ul>{RELEASE_AVISA.map((t) => <li class="avisa"><i aria-hidden="true">!</i>{t}</li>)}</ul>
+            </div>
+          </article>
+          <article class="op" data-rv>
+            <h3><span class="tag" style="--c:#1FA24C">REDE</span>Publicar no nginx</h3>
+            <p>Para quem hospeda vários projetos atrás de um nginx-main: aba Nginx, <kbd>p</kbd> e <kbd>Enter</kbd>. Ele detecta a porta do back-end e o build do front e mostra a <code>.inc</code> pronta antes de publicar. Depois, cada passo aparece ao vivo:</p>
+            <ol class="etapas" data-etapas>
+              {NGINX.map(([v, d]) => <li><i aria-hidden="true"></i><b>{v}</b><span>{d}</span></li>)}
+            </ol>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALAR -->
+    <section id="instalar" class="sec">
+      <div class="caixa">
+        <header class="cab centro" data-rv>
+          <div class="mini-cubo" aria-hidden="true">{Array.from({ length: 9 }, (_, k) => <i style={`--c:${Object.values(FACES)[k % 6]}`}></i>)}</div>
+          <h2>Um comando, um binário.</h2>
+          <p>O script detecta sistema e arquitetura, confere o checksum e instala. No Windows, a pasta entra no PATH do usuário.</p>
+        </header>
+        <div class="instala grande" data-instala data-rv>
+          <div class="so" role="group" aria-label="Sistema">
+            <button type="button" aria-pressed="true" data-so="unix">Linux · macOS</button>
+            <button type="button" aria-pressed="false" data-so="win">Windows</button>
+          </div>
+          <div class="cmd-linha">
+            <code data-cmd={INSTALA.unix} data-cmd-win={INSTALA.win}><span class="pr" aria-hidden="true">$</span> <span data-cmd-txt>{INSTALA.unix}</span></code>
+            <button type="button" class="copia" data-copia aria-label="Copiar o comando de instalação">Copiar</button>
+          </div>
+        </div>
+        <dl class="comandos" data-rv>
+          {COMANDOS.map(([c, d]) => <div><dt><code>{c}</code></dt><dd>{d}</dd></div>)}
+        </dl>
+        <dl class="feito" data-rv>
+          {FEITO.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}
+        </dl>
+        <div class="acoes" data-rv>
+          <a class="btn btn-pri" href={GH} target="_blank" rel="noopener">Ver o código no GitHub</a>
+          <a class="btn" href={`${GH}/releases`} target="_blank" rel="noopener">Releases</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="caixa rodape-in">
+      <span><span class="losango" aria-hidden="true">◆</span> DevScope · por Igor Fronza · MIT</span>
+      <span>A TUI desta página usa projetos de demonstração.</span>
+      <a class="lnk" href={BASE}>← voltar ao portfólio</a>
+    </div>
+  </footer>
+</div>
 
 <style is:global>
-  .ds {
-    --bg: #0b0e13; --bg-2: #0f131a; --surface: #141920; --surface-2: #1b212b;
-    --line: #232a35; --line-2: #333b47;
-    --text: #e8ecf1; --text-2: #a9b3bf; --text-3: #808b98;
-    --primary: #46d17e; --on-primary: #06130b; --accent: #f2b84b; --danger: #f2665c;
-    --c-code: #e3b341; --c-run: #5aa9ff; --c-net: #46d17e; --plastico: #16181d;
-    --sans: 'Geist', system-ui, sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
-    --bounce: cubic-bezier(.34, 1.56, .64, 1); --ease: cubic-bezier(.2, .7, .2, 1);
-    --sec-y: 128px; --gut: 24px;
-    background: var(--bg); color: var(--text); font-family: var(--sans);
-    font-size: 17px; line-height: 1.6; min-height: 100vh;
+  .dv {
+    --bg: #0b0e13; --bg2: #0f131a; --panel: #141920; --line: #232a33; --line2: #2f3843;
+    --tx: #e8ecf1; --tx2: #b3bcc7; --tx3: #8c97a4; --ok: #46d17e; --ok2: #6ee39a;
+    --plastico: #15171c; --suave: cubic-bezier(.16, 1, .3, 1); --io: cubic-bezier(.65, 0, .35, 1);
+    background: var(--bg); color: var(--tx); font: 17px/1.6 'IBM Plex Sans', system-ui, sans-serif; min-height: 100dvh; overflow-x: clip;
   }
-  .ds a { color: var(--primary); }
-  .ds a:hover { color: #7fe3a6; }
-  .ds ::selection { background: #46d17e33; color: inherit; }
-  .ds :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
-  .ds h1, .ds h2, .ds h3, .ds p, .ds pre, .ds ul, .ds ol, .ds figure { margin: 0; }
-  .ds ul, .ds ol { padding: 0; list-style: none; }
-  .ds .mono, .ds code, .ds pre { font-family: var(--mono); }
-  .ds code { font-size: .9em; color: var(--text); }
-  .ds i, .ds em { font-style: normal; }
-  .ds .verde { color: var(--primary); }
-  .ds .perigo { color: var(--danger); }
-  .ds .azul { color: var(--c-run); }
-  .ds .acento { color: var(--accent); }
-  .ds .mudo { color: var(--text-3); }
-  .ds .cinza { color: var(--text-2); }
-  .ds .cinza strong, .ds strong { color: var(--text); font-weight: 600; }
-  .ds .peq { font-size: 13px; }
-  .ds .caixa { max-width: 1200px; margin: 0 auto; padding: var(--sec-y) var(--gut); position: relative; }
-  .ds .pular { position: absolute; left: -999px; top: 8px; z-index: 50; background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: 8px; }
-  .ds .pular:focus { left: 8px; }
+  html { background: #0b0e13; scroll-behavior: smooth; scrollbar-color: #2f3843 #0b0e13; }
+  .dv ::selection { background: rgba(70, 209, 126, .32); color: #fff; }
+  .dv :focus-visible { outline: 2px solid var(--ok); outline-offset: 3px; border-radius: 4px; }
+  .dv a { color: inherit; text-underline-offset: 4px; }
+  .dv h1, .dv h2, .dv h3 { font-family: 'Martian Mono', ui-monospace, monospace; font-weight: 700; letter-spacing: -0.035em; margin: 0; text-wrap: balance; }
+  .dv p { margin: 0; text-wrap: pretty; }
+  .dv code, .dv kbd, .dv pre { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-ligatures: none; }
+  .dv p code, .dv p kbd, .dv .passos kbd, .dv .nota code { font-size: .86em; padding: .08em .4em; border-radius: 5px; background: var(--panel); border: 1px solid var(--line); color: var(--tx); }
+  .caixa { width: min(1160px, 100% - 40px); margin-inline: auto; }
+  .losango { color: #a78bfa; }
 
-  .ds .kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: 12px; font-weight: 500; white-space: nowrap; transition: transform .15s var(--ease), border-color .15s, color .15s; }
-  .ds button.kbd { cursor: pointer; min-height: 44px; padding: 0 14px; font-size: 13px; }
-  .ds .kbd:hover { transform: translateY(1px); border-color: var(--accent); color: var(--accent); }
-  .ds h2 { font-weight: 600; font-size: clamp(34px, 4.6vw, 52px); line-height: 1.04; letter-spacing: -0.035em; color: var(--text); }
-  .ds .lead { font-size: 19px; line-height: 1.55; color: var(--text-2); max-width: 31em; }
+  .dv .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--tx); font: 600 15px/1 'JetBrains Mono', monospace; text-decoration: none; cursor: pointer; transition: background-color .25s, border-color .25s, transform .25s var(--suave); }
+  .dv .btn:hover { background: var(--panel); border-color: #3c4653; }
+  .dv .btn:active { transform: translateY(1px) scale(.98); }
+  .dv .btn-pri { background: var(--ok); border-color: var(--ok); color: #07130c; }
+  .dv .btn-pri:hover { background: var(--ok2); border-color: var(--ok2); }
+  .dv .btn-sm { min-height: 44px; padding: 0 16px; font-size: 14px; }
+  .dv .lnk { color: var(--tx2); text-decoration: none; }
+  .dv .lnk:hover { color: var(--tx); text-decoration: underline; }
 
-  /* face do cubo: 3x3 adesivos com plástico entre eles e um adesivo fora do lugar */
-  .ds .mini { --m: 10px; flex: none; display: inline-block; width: calc(var(--m) * 3 + 2px); height: calc(var(--m) * 3 + 2px); border-radius: calc(var(--m) * .45);
-    background:
-      linear-gradient(90deg, var(--plastico) 2px, transparent 0) 0 0 / var(--m) var(--m),
-      linear-gradient(var(--plastico) 2px, transparent 0) 0 0 / var(--m) var(--m),
-      linear-gradient(var(--o), var(--o)) calc(var(--px) * var(--m) + 2px) calc(var(--py) * var(--m) + 2px) / calc(var(--m) - 2px) calc(var(--m) - 2px) no-repeat,
-      var(--f); }
-  .ds .st { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .nav { position: fixed; inset: 0 0 auto; z-index: 40; background: rgba(11, 14, 19, .84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(35, 42, 51, .7); }
+  .nav-in { width: min(1160px, 100% - 40px); margin-inline: auto; height: 64px; display: flex; align-items: center; gap: 28px; }
+  .marca { display: inline-flex; align-items: center; gap: 10px; font: 700 17px/1 'Martian Mono', monospace; letter-spacing: -0.03em; text-decoration: none; }
+  .nav-links { display: flex; gap: 22px; margin-right: auto; font-size: 15px; }
+  .nav-links a { color: var(--tx2); text-decoration: none; padding: 10px 0; }
+  .nav-links a:hover { color: var(--tx); }
+  .nav-acoes { display: flex; align-items: center; gap: 18px; font-size: 15px; }
+  @media (max-width: 820px) { .nav-links { display: none; } .nav-acoes { margin-left: auto; } }
 
-  /* cubo 3D: 27 cubinhos montados pelo script */
-  .ds .cubo { --s: 78px; position: relative; width: 100%; height: calc(var(--s) * 5.4); perspective: calc(var(--s) * 16); touch-action: pan-y; cursor: grab; user-select: none; }
-  .ds .cubo:active { cursor: grabbing; }
-  .ds .cubo-giro, .ds .cb { position: absolute; transform-style: preserve-3d; }
-  .ds .cubo-giro { inset: 0; }
-  .ds .cb { left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); }
-  .ds .cb i { position: absolute; inset: 0; background: var(--plastico); border-radius: calc(var(--s) * .1); backface-visibility: hidden; }
-  .ds .cb i.s::after { content: ''; position: absolute; inset: calc(var(--s) * .07); border-radius: calc(var(--s) * .13); background: var(--c);
-    box-shadow: inset 0 calc(var(--s) * -.06) 0 rgba(0, 0, 0, .2), inset 0 calc(var(--s) * .05) 0 rgba(255, 255, 255, .22); }
+  /* ---------- instalação (topo e fim) ---------- */
+  .instala { width: 100%; max-width: 40rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); overflow: hidden; }
+  .so { display: flex; border-bottom: 1px solid var(--line); }
+  .so button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--tx3); font: 500 13px/1 'JetBrains Mono', monospace; cursor: pointer; transition: color .2s, background-color .2s; }
+  .so button:hover { color: var(--tx); }
+  .so button[aria-pressed="true"] { color: var(--tx); background: var(--panel); box-shadow: inset 0 -2px 0 var(--ok); }
+  .cmd-linha { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; }
+  .cmd-linha code { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.6; color: var(--tx); overflow-wrap: anywhere; }
+  .cmd-linha .pr { color: var(--ok); }
+  .copia { flex: none; min-height: 44px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--line2); background: var(--panel); color: var(--tx); font: 500 13px/1 'JetBrains Mono', monospace; cursor: pointer; transition: border-color .2s, color .2s; }
+  .copia:hover { border-color: #3c4653; }
+  .copia.ok { color: var(--ok); border-color: var(--ok); }
 
-  /* botões */
-  .ds .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; box-sizing: border-box; border-radius: 10px; font-weight: 600; font-size: 16px; text-decoration: none; transition: transform .35s var(--bounce), background .2s, border-color .2s; }
-  .ds .btn:hover { transform: translateY(-2px); }
-  .ds .btn:active { transform: scale(.97); }
-  .ds .btn-sm { min-height: 44px; padding: 0 16px; font-size: 14px; }
-  .ds .btn-primary { background: var(--primary); color: var(--on-primary); }
-  .ds .btn-primary:hover { background: #5fdc92; color: var(--on-primary); }
-  .ds .btn-ghost { border: 1px solid var(--line-2); color: var(--text); font-weight: 500; }
-  .ds .btn-ghost:hover { border-color: var(--text-3); color: var(--text); }
-  .ds .cta-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  /* ---------- topo ---------- */
+  .hero { position: relative; padding: 120px 0 60px; }
+  .pin { position: relative; width: min(1160px, 100% - 40px); margin-inline: auto; display: grid; gap: 40px; }
+  .hero-txt { display: flex; flex-direction: column; gap: 18px; max-width: 40rem; }
+  .hero-txt h1 { font-size: clamp(46px, 7vw, 88px); line-height: 1; letter-spacing: -0.06em; }
+  .hero-txt .lead { font: 500 clamp(19px, 2.2vw, 24px)/1.35 'IBM Plex Sans', sans-serif; color: var(--tx); }
+  .hero-txt .sub { color: var(--tx2); max-width: 36rem; }
+  .hero-txt .meta { font-size: 14px; color: var(--tx3); }
+  .cubo-wrap { width: 340px; height: 340px; justify-self: center; }
+  .antes, .cats { list-style: none; margin: 0; padding: 0; display: none; }
+  .hero-tui, .legenda { display: none; }
 
-  /* topo */
-  .ds .topo { position: sticky; top: 0; z-index: 20; background: rgba(11, 14, 19, .85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-  .ds .nav { max-width: 1200px; margin: 0 auto; padding: 8px var(--gut); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .ds .marca { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-family: var(--mono); font-weight: 700; font-size: 17px; min-height: 44px; }
-  .ds .marca:hover { color: var(--text); }
-  .ds .marca span { color: var(--primary); }
-  .ds .nav-links { display: flex; align-items: center; gap: 26px; font-size: 15px; }
-  .ds .nav-links a { color: var(--text-2); text-decoration: none; transition: color .2s; padding: 10px 0; }
-  .ds .nav-links a:hover { color: var(--text); }
-  .ds .nav-acoes { display: flex; align-items: center; gap: 10px; }
-  .ds .progresso { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--primary); transform-origin: 0 50%; transform: scaleX(0); }
+  .cubo { --s: 68px; position: relative; width: 100%; height: 100%; perspective: calc(var(--s) * 16); }
+  .cubo-giro, .cb { position: absolute; transform-style: preserve-3d; }
+  .cubo-giro { inset: 0; }
+  .cb { left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); }
+  .cb i { position: absolute; inset: 0; background: var(--plastico); border-radius: calc(var(--s) * .1); backface-visibility: hidden; }
+  .cb i.s::after { content: ''; position: absolute; inset: calc(var(--s) * .07); border-radius: calc(var(--s) * .13); background: var(--c); box-shadow: inset 0 calc(var(--s) * -.06) 0 rgba(0, 0, 0, .2), inset 0 calc(var(--s) * .05) 0 rgba(255, 255, 255, .22); }
 
-  /* fundos */
-  .ds .sec { position: relative; overflow: clip; }
-  .ds .sec > .caixa { z-index: 1; }
-  .ds .fundo2 { background: var(--bg-2); }
-  .ds .borda, .ds .sec + .sec { border-top: 1px solid var(--line); }
+  .js:not(.rm) .hero { height: 620svh; padding: 0; }
+  .js:not(.rm) .pin { position: sticky; top: 0; height: 100svh; width: 100%; overflow: hidden; display: block; }
+  .js:not(.rm) .hero-txt { position: absolute; left: max(20px, (100% - 1160px) / 2); top: 50%; translate: 0 -46%; width: min(36rem, 52%); z-index: 6; }
+  .js:not(.rm) .cubo-wrap { position: absolute; left: 0; top: 0; margin: -170px 0 0 -170px; transform-origin: 50% 50%; will-change: transform; z-index: 5; }
+  .js:not(.rm) .antes, .js:not(.rm) .cats { display: block; }
+  .js:not(.rm) .antes li, .js:not(.rm) .cats li { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; white-space: nowrap; }
+  .antes li { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(15, 19, 26, .92); }
+  .antes code { font-size: 13px; color: var(--tx); }
+  .antes small { font-size: 12px; color: var(--tx3); font-family: 'JetBrains Mono', monospace; }
+  .antes small::before { content: '# '; }
+  .cats li { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(15, 19, 26, .92); font-family: 'JetBrains Mono', monospace; }
+  .cats i { width: 16px; height: 16px; border-radius: 4px; background: var(--c); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25); }
+  .cats b { font-size: 14px; font-weight: 700; letter-spacing: .04em; }
+  .cats small { font-size: 12px; color: var(--tx3); }
+  .js:not(.rm) .hero-tui { display: block; position: absolute; left: 50%; top: 80px; width: var(--jw); height: var(--jh); translate: -50% 0; opacity: 0; z-index: 4; }
+  .js:not(.rm) .legenda { display: block; position: absolute; left: 50%; bottom: max(22px, 4svh); translate: -50% 0; width: min(46rem, 100% - 40px); text-align: center; color: var(--tx2); font-size: 18px; line-height: 1.55; opacity: 0; z-index: 7; text-shadow: 0 1px 12px var(--bg); }
+  .js:not(.rm) [data-tui-hero] [data-alvo] { opacity: 0; }
+  @media (max-width: 820px) {
+    .js:not(.rm) .hero-txt { left: 20px; right: 20px; width: auto; top: auto; bottom: max(20px, 3svh); translate: none; }
+    .js:not(.rm) .hero-txt h1 { font-size: 44px; }
+    .js:not(.rm) .hero-txt .sub { display: none; }
+    .antes li { padding: 6px 10px; }
+    .antes small { display: none; }
+    .antes code { font-size: 12px; }
+    .js:not(.rm) .legenda { font-size: 16px; }
+  }
 
-  /* hero */
-  .ds .hero-in { display: flex; flex-wrap: wrap; gap: 64px; align-items: center; padding-top: 96px; padding-bottom: 72px; }
-  .ds .hero-txt { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 26px; }
-  .ds h1 { font-weight: 600; font-size: clamp(46px, 7vw, 80px); line-height: .98; letter-spacing: -0.045em; }
-  .ds h1 .mono { font-weight: 700; letter-spacing: -0.06em; }
-  .ds .cue { display: inline-block; animation: ds-cue 1.6s var(--ease) infinite; }
-  @keyframes ds-cue { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
-  .ds .hero-cubo { flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 20px; }
-  .ds .hero-cubo figcaption { max-width: 34ch; font-size: 14px; line-height: 1.5; color: var(--text-2); text-align: center; }
-  .ds .grav .caixa { padding-top: 0; }
-  .ds .hero-fig { position: relative; }
-  .ds .hero-fig figcaption { margin-top: 10px; font-size: 13px; color: var(--text-3); text-align: right; }
-  .ds .janela { border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; background: #05070a; box-shadow: 0 40px 100px rgba(0, 0, 0, .55); }
-  .ds .janela video { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 686; background: #05070a; }
-  .ds .janela-barra { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
-  .ds .janela-barra i { width: 11px; height: 11px; border-radius: 50%; background: #3a414c; }
-  .ds .janela-barra span { margin-left: 10px; font-family: var(--mono); font-size: 12px; color: var(--text-3); }
-  .ds .wave b { display: inline-block; font-weight: 400; animation: ds-wave 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
-  @keyframes ds-wave { 0%, 100% { opacity: .35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+  /* ---------- janela e TUI ---------- */
+  .janela { position: absolute; left: 0; top: 0; width: 1180px; height: 560px; transform: scale(var(--k, 1)); transform-origin: 0 0; border-radius: 12px; overflow: hidden; border: 1px solid #30363d; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, .9); background: #0d1117; }
+  .janela.estreita { width: 620px; height: 760px; }
+  .janela .cam { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 1.1s var(--io); }
+  .tui {
+    --t-bg: #0d1117; --t-panel: #161b22; --t-bd: #30363d; --t-tx: #e6edf3; --t-sub: #8b949e; --t-mu: #6b7280;
+    --t-pri: #7c3aed; --t-hi: #a78bfa; --t-ac: #60a5fa; --t-ok: #22c55e; --t-warn: #eab308; --t-bad: #ef4444; --t-pink: #f472b6; --t-sel: #21262d; --t-dock: #2496ed;
+    --t-dadd: #052e16; --t-drem: #4a044e;
+    position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14px 18px 10px; background: var(--t-bg); color: var(--t-tx);
+    font: 13px/1.5 'JetBrains Mono', ui-monospace, monospace; font-variant-ligatures: none; white-space: nowrap; transition: background-color .45s, color .45s;
+  }
+  .tui[data-tema="tokyo-night"] { --t-bg: #1a1b26; --t-panel: #16161e; --t-bd: #3b4261; --t-tx: #c0caf5; --t-sub: #a9b1d6; --t-mu: #565f89; --t-pri: #bb9af7; --t-hi: #7aa2f7; --t-ac: #7dcfff; --t-ok: #9ece6a; --t-warn: #e0af68; --t-bad: #f7768f; --t-pink: #ff9e64; --t-sel: #292e42; --t-dadd: #1a2f1e; --t-drem: #3a1a24; }
+  .tui[data-tema="catppuccin"] { --t-bg: #1e1e2e; --t-panel: #181825; --t-bd: #45475a; --t-tx: #cdd6f4; --t-sub: #a6adc8; --t-mu: #6c7086; --t-pri: #cba6f7; --t-hi: #b4befe; --t-ac: #89b4fa; --t-ok: #a6e3a1; --t-warn: #f9e2af; --t-bad: #f38ba8; --t-pink: #f5c2e7; --t-sel: #313244; --t-dadd: #1e2f23; --t-drem: #3a1f28; }
+  .tui[data-tema="gruvbox"] { --t-bg: #282828; --t-panel: #3c3836; --t-bd: #504945; --t-tx: #ebdbb2; --t-sub: #d5c4a1; --t-mu: #928374; --t-pri: #fe8019; --t-hi: #fe8019; --t-ac: #83a598; --t-ok: #b8bb26; --t-warn: #fabd2f; --t-bad: #fb4934; --t-pink: #d3869b; --t-sel: #504945; --t-dadd: #2a3318; --t-drem: #3a1c1c; }
+  .tui[data-tema="light"] { --t-bg: #ffffff; --t-panel: #f6f8fa; --t-bd: #d0d7de; --t-tx: #1f2328; --t-sub: #4b5563; --t-mu: #6b7280; --t-pri: #6d28d9; --t-hi: #5b21b6; --t-ac: #2563eb; --t-ok: #16a34a; --t-warn: #ca8a04; --t-bad: #dc2626; --t-pink: #db2777; --t-sel: #ede9fe; --t-dock: #1d6fd1; --t-dadd: #dcfce7; --t-drem: #fce7f3; }
+  .tui .pri { color: var(--t-hi); } .tui .ac { color: var(--t-ac); } .tui .ok { color: var(--t-ok); } .tui .warn { color: var(--t-warn); }
+  .tui .bad { color: var(--t-bad); } .tui .mu { color: var(--t-mu); } .tui .sub { color: var(--t-sub); } .tui .pink { color: var(--t-pink); } .tui .dock { color: var(--t-dock); }
+  .tui b { font-weight: 700; }
+  .tui .w { letter-spacing: 1px; }
+  .tui .w-running { color: var(--t-ok); } .tui .w-starting, .tui .w-stopping, .tui .w-restarting { color: var(--t-warn); } .tui .w-exited { color: var(--t-bad); } .tui .w-idle { color: var(--t-mu); }
+  .tui .linha { display: flex; justify-content: space-between; gap: 16px; }
+  .tui .t-met { display: flex; gap: 34px; margin: 12px 0 10px; }
+  .tui .t-proj { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .tui .grade { display: grid; grid-template-columns: 5ch 17ch 10ch 13ch 4ch 22ch minmax(0, 1fr); column-gap: 14px; }
+  .tui .t-cabtab { color: var(--t-sub); padding: 4px 6px; border-bottom: 1px solid var(--t-bd); margin-bottom: 4px; }
+  .tui .lin { padding: 1px 6px; border-left: 2px solid transparent; transition: background-color .2s; }
+  .tui .lin.sel { background: var(--t-sel); border-left-color: var(--t-pri); }
+  .tui .lin > *, .tui .t-cabtab > * { overflow: hidden; text-overflow: ellipsis; }
+  .tui .vazio { flex: 1; }
+  .tui .t-resumo { border-top: 1px solid var(--t-bd); padding-top: 8px; }
+  .tui .t-teclas { margin-top: 6px; color: var(--t-sub); overflow: hidden; text-overflow: ellipsis; }
+  .tui .t-teclas b { color: var(--t-hi); font-weight: 500; }
+  .tui .t-toast { color: var(--t-ok); }
+  .tui .cursor-t { display: inline-block; width: .6em; height: 1.1em; vertical-align: -3px; background: var(--t-tx); animation: dv-pisca 1s steps(1) infinite; }
+  .tui .t-proj-tela { flex: 1; min-height: 0; display: grid; grid-template-columns: 27ch minmax(0, 1fr); gap: 14px; margin-top: 10px; }
+  .tui .t-side { border: 1px solid var(--g, var(--t-hi)); border-radius: 4px; padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; transition: border-color .3s; }
+  .tui .t-side hr { border: 0; border-top: 1px solid var(--t-bd); margin: 6px 0; width: 100%; }
+  .tui .grupo-t { margin-top: 8px; font-weight: 700; }
+  .tui .grupo-t::after { content: ' ·········'; font-weight: 400; color: var(--t-mu); }
+  .tui .mod { padding-left: 1ch; color: var(--t-sub); }
+  .tui .mod.on { color: var(--t-tx); background: var(--t-sel); box-shadow: inset 2px 0 0 var(--t-tx); }
+  .tui .t-main { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .tui .box { position: relative; border: 1px solid var(--t-bd); border-radius: 3px; padding: 12px 10px 8px; min-width: 0; }
+  .tui .box.foco { border-color: var(--g, var(--t-ac)); }
+  .tui .box > .bt { position: absolute; top: -.8em; left: 8px; padding: 0 4px; background: var(--t-bg); color: var(--g, var(--t-ac)); transition: background-color .45s; }
+  .tui .cols { display: grid; grid-template-columns: 24ch minmax(0, 1fr); gap: 10px; }
+  .tui .gc { display: grid; grid-template-columns: 8ch minmax(0, 1fr) 9ch; column-gap: 12px; }
+  .tui .gc > * { overflow: hidden; text-overflow: ellipsis; }
+  .tui .dl { padding: 0 6px; }
+  .tui .dl.add { background: var(--t-dadd); color: var(--t-ok); }
+  .tui .dl.rem { background: var(--t-drem); color: var(--t-bad); }
+  .tui .cc { display: grid; grid-template-columns: 7ch 10ch 21ch 18ch 8ch 7ch minmax(0, 1fr); column-gap: 12px; }
+  .tui .abas-d span { margin-right: 18px; color: var(--t-sub); }
+  .tui .abas-d span.on { color: var(--t-tx); text-decoration: underline; text-underline-offset: 4px; }
+  .tui .grow { flex: 1; min-height: 0; }
+  .tui .env-k { color: var(--t-ac); }
+  .tui .mask { color: var(--t-warn); }
+  .janela.estreita .tui { font-size: 12.5px; }
+  .janela.estreita .tui .grade { grid-template-columns: 5ch minmax(0, 1fr) 9ch 11ch; }
+  .janela.estreita .tui .grade > :nth-child(n+5) { display: none; }
+  .janela.estreita .tui .t-met { gap: 18px; }
+  .janela.estreita .tui .t-proj > :last-child, .janela.estreita .tui .t-sub-dir { display: none; }
+  .janela.estreita .tui .t-proj-tela { grid-template-columns: minmax(0, 1fr); }
+  .janela.estreita .tui .t-side { display: none; }
+  .janela.estreita .tui .cols { grid-template-columns: minmax(0, 1fr); }
+  .janela.estreita .tui .cols > :first-child { display: none; }
+  .janela.estreita .tui .gc { grid-template-columns: 8ch minmax(0, 1fr); }
+  .janela.estreita .tui .gc > :nth-child(3) { display: none; }
+  .janela.estreita .tui .cc { grid-template-columns: 7ch 9ch minmax(0, 1fr) 9ch; }
+  .janela.estreita .tui .cc > :nth-child(n+5) { display: none; }
+
+  /* ---------- seções ---------- */
+  .sec { padding: clamp(96px, 13vw, 160px) 0 0; }
+  .cab { display: flex; flex-direction: column; gap: 18px; max-width: 46rem; margin-bottom: 48px; }
+  .cab.centro { margin-inline: auto; align-items: center; text-align: center; }
+  .cab h2 { font-size: clamp(28px, 4vw, 46px); line-height: 1.12; }
+  .cab p { color: var(--tx2); font-size: 18px; }
+
+  .cena { margin: 0; }
+  .palco { position: relative; width: 100%; border-radius: 12px; outline-offset: 6px; }
+  .palco:focus-visible { outline: 2px solid var(--ok); }
+  .hud { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; z-index: 5; pointer-events: none; }
+  .hud kbd { font-size: 15px; padding: 8px 12px; border-radius: 8px; background: rgba(11, 14, 19, .92); border: 1px solid var(--line2); color: var(--tx); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .8); animation: dv-tecla 1.1s var(--suave) forwards; }
+  .controle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 22px; }
+  .caps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 15px; color: var(--tx3); }
+  .caps li { position: relative; padding-bottom: 8px; transition: color .4s; }
+  .caps li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ok); transform: scaleX(0); transform-origin: 0 50%; transition: transform .6s var(--suave); }
+  .caps li.on { color: var(--tx); }
+  .caps li.on::after { transform: scaleX(1); }
+  .aviso-ctl { color: var(--tx2); font-size: 15px; }
+  .ctl-btns { display: flex; gap: 10px; }
+  .rm .caps, .rm [data-pausa] { display: none; }
+
+  /* gravações */
+  .grav-abas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .grav-abas button { min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--tx2); font: 500 14px/1 'JetBrains Mono', monospace; cursor: pointer; transition: color .2s, border-color .2s, background-color .2s; }
+  .grav-abas button:hover { color: var(--tx); border-color: var(--line2); }
+  .grav-abas button[aria-selected="true"] { color: var(--tx); background: var(--panel); border-color: var(--ok); }
+  .grav-painel { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 32px; align-items: start; }
+  .grav-painel[hidden] { display: none; }
+  .grav-video { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0d1117; }
+  .grav-video video { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 686; }
+  .grav-txt h3 { font-size: 20px; line-height: 1.3; margin-bottom: 16px; }
+  .passos { list-style: none; margin: 0; padding: 0; }
+  .passos li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; color: var(--tx2); }
+  .passos b { color: var(--tx); font-weight: 600; }
+  .passos kbd { flex: none; font-size: 12px; white-space: nowrap; }
+  @media (max-width: 900px) { .grav-painel { grid-template-columns: 1fr; } }
+
+  /* faces */
+  .faces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; }
+  .face-item { display: flex; gap: 22px; align-items: flex-start; }
+  .face { flex: none; display: grid; grid-template-columns: repeat(3, 26px); gap: 4px; padding: 5px; border-radius: 9px; background: var(--plastico); box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .9); transition: transform .5s var(--suave); }
+  .face i { width: 26px; height: 26px; border-radius: 5px; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .2), inset 0 2px 0 rgba(255, 255, 255, .2); transition: background-color .45s var(--suave) .1s; }
+  .face i.fora { background: var(--fora); }
+  .face-item:hover .face { transform: rotate(-6deg) scale(1.04); }
+  .face-item:hover .face i.fora { background: var(--c); }
+  .face-txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .face-txt h3 { font-size: 18px; letter-spacing: .02em; }
+  .face-txt .pergunta { font-size: 15px; color: var(--tx3); font-style: italic; }
+  .face-txt .mods { font: 500 14px/1.5 'JetBrains Mono', monospace; color: color-mix(in oklab, var(--c) 70%, white); }
+  .face-txt .desc { font-size: 16px; color: var(--tx2); }
+  .nota { margin-top: 56px; max-width: 52rem; color: var(--tx3); font-size: 16px; }
+  @media (max-width: 960px) { .faces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .faces { grid-template-columns: 1fr; gap: 36px; } }
+
+  /* operar */
+  .operar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; }
+  .op { display: flex; flex-direction: column; gap: 16px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .op h3 { display: flex; align-items: center; gap: 12px; font-size: 22px; }
+  .op > p { color: var(--tx2); }
+  .tag { font: 700 11px/1 'JetBrains Mono', monospace; letter-spacing: .08em; padding: 5px 8px; border-radius: 4px; color: #0b0e13; background: var(--c); }
+  .checks { border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); padding: 16px 18px; font: 14px/1.5 'JetBrains Mono', monospace; }
+  .checks-t { color: var(--tx3); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin: 4px 0 8px; }
+  .checks ul + .checks-t { margin-top: 16px; }
+  .checks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .checks li { display: flex; gap: 10px; color: var(--tx); }
+  .checks li i { font-style: normal; width: 1.2em; text-align: center; }
+  .checks .bloq i { color: #ef4444; } .checks .avisa i { color: #eab308; }
+  .etapas { list-style: none; margin: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); display: flex; flex-direction: column; gap: 12px; font: 14px/1.5 'JetBrains Mono', monospace; }
+  .etapas li { display: grid; grid-template-columns: 1.4em 10ch minmax(0, 1fr); gap: 10px; align-items: baseline; }
+  .etapas li i { font-style: normal; }
+  .etapas li i::before { content: '✓'; color: var(--ok); }
+  .etapas b { color: var(--tx); }
+  .etapas span { color: var(--tx2); overflow-wrap: anywhere; }
+  .js:not(.rm) .etapas li, .js:not(.rm) .checks li { opacity: .35; transition: opacity .4s; }
+  .js:not(.rm) .etapas li i::before { content: '·'; color: var(--tx3); }
+  .js:not(.rm) .etapas li.feito, .js:not(.rm) .checks li.feito { opacity: 1; }
+  .js:not(.rm) .etapas li.feito i::before { content: '✓'; color: var(--ok); }
+  @media (max-width: 860px) { .operar { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { .etapas li { grid-template-columns: 1.4em minmax(0, 1fr); } .etapas li span { grid-column: 2; } }
 
   /* instalar */
-  .ds .instala { border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); overflow: hidden; max-width: 560px; }
-  .ds .instala.grande { max-width: none; border-radius: 14px; box-shadow: 0 40px 100px rgba(0, 0, 0, .55); }
-  .ds .instala-abas { display: flex; border-bottom: 1px solid var(--line); }
-  .ds .instala-abas button { flex: 1; min-height: 44px; border: 0; background: var(--surface); color: var(--text-3); font-family: var(--mono); font-size: 13px; cursor: pointer; transition: background .2s, color .2s; }
-  .ds .instala-abas button + button { border-left: 1px solid var(--line); }
-  .ds .instala-abas button[aria-selected='true'] { background: var(--surface-2); color: var(--text); }
-  .ds .instala-cmd { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 18px; }
-  .ds .instala-cmd code { flex: 1; min-width: 0; font-size: 13px; line-height: 1.55; word-break: break-all; }
-  .ds .instala-corpo { padding: 22px; font-size: 13.5px; line-height: 1.7; color: var(--text); word-break: break-all; }
-  .ds .instala-pe { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 16px 16px 22px; font-size: 13px; color: var(--text-3); }
-  .ds .copiar { flex: none; min-height: 44px; min-width: 96px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: 13px; cursor: pointer; transition: background .2s, color .2s; }
-  .ds .copiar.ok { background: var(--primary); color: var(--on-primary); }
+  .mini-cubo { display: grid; grid-template-columns: repeat(3, 18px); gap: 3px; padding: 4px; border-radius: 6px; background: var(--plastico); transform: rotate(-8deg); }
+  .mini-cubo i { width: 18px; height: 18px; border-radius: 4px; background: var(--c); }
+  .instala.grande { max-width: 46rem; margin: 0 auto; }
+  .instala.grande .cmd-linha code { font-size: 15px; }
+  .comandos { max-width: 46rem; margin: 40px auto 0; display: flex; flex-direction: column; }
+  .comandos div { display: grid; grid-template-columns: minmax(0, 22ch) minmax(0, 1fr); gap: 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .comandos code { font-size: 14px; color: var(--ok); }
+  .comandos dd { margin: 0; color: var(--tx2); font-size: 16px; }
+  .feito { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 32px; margin: 96px 0 0; }
+  .feito div { border-top: 1px solid var(--line); padding-top: 18px; }
+  .feito dt { font: 700 15px/1.3 'Martian Mono', monospace; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .feito dd { margin: 0; color: var(--tx2); font-size: 16px; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 56px; }
+  @media (max-width: 900px) { .feito { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .feito { grid-template-columns: 1fr; } .comandos div { grid-template-columns: 1fr; gap: 4px; } }
 
-  /* faixa + números */
-  .ds .faixa { border-top: 1px solid var(--line); overflow: hidden; padding: 18px 0; }
-  .ds .marquee { display: flex; width: max-content; font-size: 14px; color: var(--text-2); animation: ds-marquee 48s linear infinite; }
-  .ds .marquee:hover { animation-play-state: paused; }
-  .ds .marquee > div { display: flex; gap: 36px; padding-right: 36px; white-space: nowrap; }
-  @keyframes ds-marquee { to { transform: translateX(-50%); } }
-  .ds .numeros { border-block: 1px solid var(--line); background: var(--bg-2); }
-  .ds .numeros-grade { padding-block: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 24px; }
-  .ds .numeros-grade b { display: block; font-size: 40px; font-weight: 700; line-height: 1.1; }
-  .ds .numeros-grade span { font-size: 14px; color: var(--text-2); }
+  .rodape { margin-top: clamp(96px, 13vw, 160px); border-top: 1px solid var(--line); padding: 32px 0 40px; font-size: 15px; color: var(--tx3); }
+  .rodape-in { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; }
 
-  /* seções em duas colunas */
-  .ds .cab { display: flex; flex-direction: column; gap: 18px; max-width: 720px; margin-bottom: 56px; }
-  .ds .cab-linha { max-width: none; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; }
-  .ds .cab-linha > div { display: flex; flex-direction: column; gap: 18px; max-width: 640px; }
-  .ds .cab-linha .lead { max-width: 26em; }
-  .ds .duas { display: flex; flex-wrap: wrap; gap: 48px; }
-  .ds .col-fixa { flex: 1 1 320px; min-width: 0; }
-  .ds .col-larga { flex: 1.5 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
-  .ds .fixa { position: sticky; top: 104px; display: flex; flex-direction: column; gap: 20px; }
-  .ds .fixa .lead { font-size: 18px; }
-  .ds .cartao { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
-  .ds .cartao.depois { border-color: #2b5a3d; padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 16px; }
-  .ds .cartao-cab { display: flex; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 13px; }
-  .ds .depois .cartao-cab { padding: 0; border: 0; }
-  .ds .antes { display: flex; flex-direction: column; padding: 18px; font-size: 13px; line-height: 1.9; color: var(--text-2); white-space: pre; overflow-x: auto; }
-  .ds .antes i, .ds .term i, .ds .cod i { color: var(--text-3); }
-  .ds .cartao-pe { padding: 0 18px 18px; font-size: 15px; color: var(--text-2); }
-  .ds .cmd-grande { font-size: 22px; color: var(--text); }
-  .ds .caret { display: inline-block; width: 9px; height: 1.05em; background: var(--primary); vertical-align: -2px; margin-left: 4px; animation: ds-blink 1.1s steps(1) infinite; }
-  @keyframes ds-blink { 50% { opacity: 0; } }
-  .ds .tags { display: flex; flex-wrap: wrap; gap: 8px; }
-  .ds .tags span { font-size: 12px; padding: 5px 10px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
-  .ds .pilares-sec { padding-top: 32px; padding-bottom: 128px; }
-  .ds .pilares { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--line); }
-  .ds .pilares > div { padding: 28px 24px 8px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--line); }
-  .ds .pilares > div:first-child { padding-left: 0; }
-  .ds .pilares > div:last-child { border-right: 0; padding-right: 0; }
-  .ds .pilares h3 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
-  .ds .pilares p:last-child { color: var(--text-2); font-size: 15px; }
+  .js:not(.rm) [data-rv] { transition: opacity .9s var(--suave), transform .9s var(--suave), filter .9s var(--suave); transition-delay: var(--rd, 0s); }
+  .js:not(.rm) [data-rv]:not(.in) { opacity: 0; transform: translateY(22px); filter: blur(6px); }
+  .js:not(.rm) .face-item[data-rv] .face { transition: transform 1s var(--suave) calc(var(--rd, 0s) + .1s); }
+  .js:not(.rm) .face-item[data-rv]:not(.in) .face { transform: rotate(-90deg) scale(.6); }
 
-  /* simulador */
-  .ds .sim-sec .cab { margin-inline: auto; text-align: center; align-items: center; }
-  .ds .sim { max-width: 860px; margin: 0 auto; outline-offset: 6px; }
-  .ds .sim .janela { box-shadow: 0 40px 100px rgba(0, 0, 0, .6), 0 0 0 1px rgba(70, 209, 126, .12); }
-  .ds .sim:focus-within .janela { border-color: #2b5a3d; }
-  .ds .sim-tela { padding: 16px 18px; min-height: 330px; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 2px; }
-  .ds .sim-h { padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--text-2); }
-  .ds .sim-h b { color: var(--primary); letter-spacing: .08em; margin-right: 10px; }
-  .ds .sim-h i { color: var(--text-3); }
-  .ds .sim-h u { color: var(--accent); text-decoration: none; }
-  .ds .sim-l { display: flex; align-items: center; gap: 14px; padding: 6px 10px; border-radius: 6px; color: var(--text-2); }
-  .ds .sim-l.sel { background: var(--surface-2); color: var(--text); box-shadow: inset 2px 0 0 var(--primary); }
-  .ds .sim-l > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ds .sim-l em { color: var(--text-3); font-size: 13px; }
-  .ds .sim-l em.perigo { color: var(--danger); }
-  .ds .sim-l > span:first-child { min-width: 4.2ch; }
-  .ds .sim-diff { margin-top: 10px; padding: 12px 14px; border-radius: 8px; background: #05070a; border: 1px solid var(--line); font-size: 13px; color: var(--text-2); overflow-x: auto; }
-  .ds .sim-diff p { white-space: pre; }
-  .ds .sim-diff .mais { color: var(--primary); }
-  .ds .sim-diff .menos { color: var(--danger); }
-  .ds .sim-pe { margin-top: auto; padding-top: 14px; font-size: 12px; color: var(--text-3); }
-  .ds .sim-teclas { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--surface); }
-  .ds .sim-teclas [hidden] { display: none; }
-  .ds .sim-nota { margin-top: 18px; text-align: center; font-size: 13px; color: var(--text-3); }
-
-  /* lado a lado */
-  .ds .lado { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
-  .ds .lado-inv { flex-wrap: wrap-reverse; }
-  .ds .lado-m { flex: 1.3 1 560px; min-width: 0; }
-  .ds .lado-t { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
-  .ds .atalhos-lista { border-top: 1px solid var(--line); }
-  .ds .atalhos-lista li { display: flex; gap: 16px; justify-content: space-between; align-items: center; padding: 13px 4px; border-bottom: 1px solid var(--line); transition: background .2s, padding-left .35s var(--bounce); }
-  .ds .atalhos-lista li:hover { background: var(--surface); padding-left: 14px; }
-  .ds .ks { display: flex; gap: 6px; flex: none; }
-  .ds .aviso { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 10px; border: 1px solid #4b3d1c; background: #18150d; }
-  .ds .aviso p { font-size: 15px; }
-  .ds .aviso p span { color: var(--text-2); }
-  .ds .aviso .kbd { border-color: var(--accent); color: var(--accent); flex: none; }
-  .ds .aviso.azul { flex-direction: column; gap: 8px; border-color: #1f3b5c; background: #0e1724; }
-  .ds .aviso.azul code { font-size: 14px; }
-  .ds .aviso.azul i { color: var(--c-run); }
-  .ds .grade-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-  .ds .card { border: 1px solid var(--line); border-radius: 10px; padding: 18px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
-  .ds .card span { font-size: 14px; color: var(--text-2); }
-  .ds .lift { transition: transform .45s var(--bounce), border-color .25s; }
-  .ds .lift:hover { transform: translateY(-5px); border-color: var(--line-2); }
-
-  /* módulos */
-  .ds .modulos { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; gap: 0; }
-  .ds .modulos-cab { display: flex; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--text-3); }
-  .ds .modulos-cab span:first-child { width: 118px; }
-  .ds .modulo { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 18px 20px; border-bottom: 1px solid var(--line); transition: background .2s, padding-left .35s var(--bounce); }
-  .ds .modulo:last-child { border-bottom: 0; }
-  .ds .modulo:hover { background: var(--surface-2); padding-left: 28px; }
-  .ds .modulo > b { width: 118px; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; color: var(--tx); padding-top: 2px; }
-  .ds .modulo > div { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 6px; }
-  .ds .modulo > div > div { display: flex; flex-wrap: wrap; gap: 6px; }
-  .ds .modulo > div > div span { font-size: 13px; padding: 3px 9px; border-radius: 6px; background: var(--surface-2); }
-  .ds .modulo:hover > div > div span { background: var(--bg); }
-  .ds .modulo p { font-size: 14px; color: var(--text-2); }
-
-  /* entrega */
-  .ds .duplo { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
-  .ds .painel { flex: 1 1 460px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 30px; display: flex; flex-direction: column; gap: 20px; }
-  .ds .painel-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .ds .painel-cab h3 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
-  .ds .painel-cab span { font-size: 12px; }
-  .ds .passos { display: flex; flex-direction: column; gap: 14px; }
-  .ds .passos li { display: flex; gap: 14px; }
-  .ds .passos li > span:first-child { color: var(--accent); }
-  .ds .painel-pe { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; color: var(--text-2); }
-  .ds .term { border-radius: 10px; background: #05070a; border: 1px solid var(--line); padding: 16px 18px; font-size: 13px; line-height: 1.9; }
-
-  /* atalhos */
-  .ds .grade-atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; align-content: start; }
-  .ds .grade-atalhos > div { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; }
-
-  /* arquitetura */
-  .ds .arch { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 32px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-2); }
-  .ds .arch-col { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-  .ds .arch-col > p:first-child { font-size: 12px; }
-  .ds .chip { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; }
-  .ds .chip::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--c, var(--line-2)); }
-  .ds .arch-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .ds .seta { flex: none; color: var(--text-3); }
-  .ds .arch-no { flex: 1 1 200px; min-width: 0; padding: 28px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); text-align: center; display: flex; flex-direction: column; gap: 6px; }
-  .ds .arch-no.verde-no { border-color: var(--primary); background: #0f1d15; flex-basis: 220px; }
-  .ds .arch-no p { font-size: 12px; }
-  .ds .arch-no b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-  .ds .arch-no span { font-size: 14px; color: var(--text-2); }
-  .ds .arch-pe { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
-  .ds .arch-pe p { font-size: 13px; }
-  .ds .arch-pe a { font-size: 15px; font-weight: 500; }
-
-  /* config */
-  .ds .duplo-cod { display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; }
-  .ds .duplo-cod > div { flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-  .ds .duplo-cod h3 { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
-  .ds .cod { flex: 1; padding: 20px; border-radius: 14px; background: #05070a; border: 1px solid var(--line); font-size: 13px; line-height: 2; color: var(--text); white-space: pre; overflow-x: auto; }
-  .ds .cod b { color: var(--accent); font-weight: 400; }
-
-  /* cta */
-  .ds .cta-in { display: flex; flex-wrap: wrap; gap: 56px; align-items: center; padding-block: calc(var(--sec-y) + 8px); }
-  .ds .cta-txt { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
-  .ds .resolvido { display: flex; flex-wrap: wrap; gap: 10px; }
-  .ds .cta-txt h2 { font-size: clamp(40px, 6vw, 68px); line-height: 1; letter-spacing: -0.045em; }
-  .ds .cta-cmd { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-
-  .ds .rodape { border-top: 1px solid var(--line); }
-  .ds .rodape-in { padding-block: 28px; display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: center; font-size: 14px; }
-  .ds .rodape-in p { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text); }
-  .ds .rodape-in nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-  .ds .rodape-in nav a { color: var(--text-2); text-decoration: none; padding: 10px 0; }
-  .ds .rodape-in nav a:hover { color: var(--text); }
-
-  /* revelação: só liga com html.anim */
-  .anim .ds [data-rv] { opacity: 0; transform: translateY(28px); transition: opacity .7s var(--ease), transform .8s var(--bounce); }
-  .anim .ds [data-rv='left'] { transform: translateX(-36px); }
-  .anim .ds [data-rv='right'] { transform: translateX(36px); }
-  .anim .ds [data-rv='zoom'] { transform: scale(.94) translateY(16px); }
-  .anim .ds [data-rv].in { opacity: 1; transform: none; }
-  .anim .ds [data-stagger] > * { opacity: 0; transform: translateY(26px) scale(.97); transition: opacity .6s var(--ease), transform .75s var(--bounce); }
-  .anim .ds [data-stagger='left'] > * { transform: translateX(-28px); }
-  .anim .ds [data-stagger='right'] > * { transform: translateX(28px); }
-  .anim .ds [data-stagger='pop'] > * { transform: scale(.6); }
-  .anim .ds [data-stagger].in > * { opacity: 1; transform: none; }
-
-  @media (max-width: 1024px) { .ds { --sec-y: 104px; } }
-  @media (max-width: 860px) {
-    .ds { --sec-y: 80px; --gut: 20px; }
-    .ds .nav-links, .ds .nav-gh { display: none; }
-    .ds .hero-in { padding-top: 44px; padding-bottom: 56px; gap: 40px; }
-    .ds .cubo { --s: 52px; }
-    .ds .pilares > div { border-right: 0; border-bottom: 1px solid var(--line); padding: 22px 0; }
-    .ds .arch { padding: 20px; }
-    .ds .seta { rotate: 90deg; margin: 0 auto; }
-    .ds h2 { font-size: clamp(30px, 8.6vw, 42px); }
-    .ds .lead { font-size: 17px; }
-    .ds .fixa { position: static; }
-    .ds .painel { padding: 22px; }
-    .ds .cta-row .btn { flex: 1 1 auto; justify-content: center; }
-    .ds .sim-tela { min-height: 300px; font-size: 13px; }
-    .ds .sim-l em { display: none; }
-  }
-  @media (hover: none) {
-    .ds .lift:hover { transform: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ds .marquee, .ds .wave b, .ds .cue, .ds .caret { animation: none; }
-  }
+  @keyframes dv-pisca { 50% { opacity: 0; } }
+  @keyframes dv-tecla { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 15% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 </style>
+
+<script>
+  const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
+  const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const faixa = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+  const sai = (t: number) => 1 - Math.pow(1 - t, 3);
+  const io = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  /* ---------------- instalação: troca de sistema e copiar ---------------- */
+  $$('[data-instala]').forEach((box) => {
+    const code = $('[data-cmd]', box), txt = $('[data-cmd-txt]', box), copia = $<HTMLButtonElement>('[data-copia]', box);
+    const abas = $$<HTMLButtonElement>('[data-so]', box);
+    abas.forEach((b) => b.addEventListener('click', () => {
+      const win = b.dataset.so === 'win';
+      abas.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      txt.textContent = win ? code.dataset.cmdWin! : code.dataset.cmd!;
+      $('.pr', code).textContent = win ? '>' : '$';
+    }));
+    copia.addEventListener('click', () => {
+      navigator.clipboard?.writeText(txt.textContent || '').then(() => {
+        copia.textContent = 'Copiado'; copia.classList.add('ok');
+        setTimeout(() => { copia.textContent = 'Copiar'; copia.classList.remove('ok'); }, 1600);
+      }, () => {});
+    });
+  });
+
+  /* ---------------- revelação ---------------- */
+  if (!RM && 'IntersectionObserver' in window) {
+    const ob = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); ob.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+    $$('[data-rv]').forEach((el) => {
+      const irmaos = $$(':scope > [data-rv]', el.parentElement!);
+      el.style.setProperty('--rd', irmaos.indexOf(el) * 0.08 + 's');
+      ob.observe(el);
+    });
+  } else $$('[data-rv]').forEach((el) => el.classList.add('in'));
+
+  /* =================== TUI (dados de demonstração) =================== */
+  type Ct = { n: string; img: string; p: string; st: string; cpu: string; mem: string };
+  type Proj = { n: string; stack: string; cor: string; b: string; st: string; portas: string; path: string; branches: string[]; commits: [string, string, string, string[]][]; cts: Ct[]; env: [string, string][]; logs: string[] };
+  const PROJ: Proj[] = [
+    {
+      n: 'api-pedidos', stack: 'Laravel', cor: 'bad', b: 'main', st: 'running', portas: ':8000 :5432 :6379', path: '~/projetos/api-pedidos',
+      branches: ['main', 'feat/webhook-pago', 'fix/frete'],
+      commits: [
+        ['a41f9c2', 'fix: arredonda frete antes do desconto', 'há 2 h', ['- $total = $frete * $desc;', '+ $total = round($frete, 2) * $desc;']],
+        ['7be03d1', 'feat: webhook de pagamento aprovado', 'ontem', ["+ Route::post('/webhook/pago', PagoController::class);", "+ Route::post('/webhook/estorno', EstornoController::class);"]],
+        ['c90a2e8', 'chore: sobe laravel 13', '3 dias', ['- "laravel/framework": "^12.0"', '+ "laravel/framework": "^13.0"']],
+        ['18d44f0', 'test: cobre cupom vencido', '5 dias', ["+ it('recusa cupom vencido', function () {", '+     expect(fn () => $cupom->aplica($pedido))->toThrow(CupomVencido::class);']],
+      ],
+      cts: [
+        { n: 'api-pedidos-app-1', img: 'php:8.4-fpm', p: ':8000', st: 'running', cpu: '3.1%', mem: '128 MB' },
+        { n: 'api-pedidos-pg-1', img: 'postgres:16', p: ':5432', st: 'running', cpu: '0.8%', mem: '64 MB' },
+        { n: 'api-pedidos-redis-1', img: 'redis:7-alpine', p: ':6379', st: 'running', cpu: '0.2%', mem: '9 MB' },
+      ],
+      env: [['APP_ENV', 'production'], ['DB_HOST', 'pg'], ['POSTGRES_USER', 'pedidos'], ['POSTGRES_PASSWORD', 's3••••••••'], ['STRIPE_SECRET', 'sk••••••••'], ['QUEUE_CONNECTION', 'redis']],
+      logs: ['GET /api/pedidos ........................ 200 · 12ms', 'POST /webhook/pago ...................... 204 · 31ms', 'GET /api/pedidos/1832 ................... 200 · 8ms', 'GET /health ............................. 200 · 1ms'],
+    },
+    {
+      n: 'landing', stack: 'Vite', cor: 'pink', b: 'feat/hero', st: 'running', portas: ':5173', path: '~/projetos/landing',
+      branches: ['main', 'feat/hero'],
+      commits: [
+        ['e2d7710', 'style: hero com vídeo em loop', 'há 40 min', ['+ <video autoplay muted loop playsinline>']],
+        ['91cc4ab', 'perf: imagens em webp', 'ontem', ['- hero.png (1.8 MB)', '+ hero.webp (96 KB)']],
+      ],
+      cts: [{ n: 'landing-dev-1', img: 'node:22-alpine', p: ':5173', st: 'running', cpu: '1.4%', mem: '210 MB' }],
+      env: [['NODE_ENV', 'development'], ['VITE_API_URL', 'http://localhost:8000']],
+      logs: ['VITE v6 ready in 412 ms', '➜ Local: http://localhost:5173/', 'hmr update /src/Hero.vue'],
+    },
+    {
+      n: 'worker-fila', stack: 'Node.js', cor: 'ok', b: 'main', st: 'exited', portas: ':6379', path: '~/projetos/worker-fila',
+      branches: ['main'],
+      commits: [['3fa88b0', 'fix: retry com backoff exponencial', 'há 1 h', ['- await sleep(5000);', '+ await sleep(2 ** tentativa * 1000);']]],
+      cts: [
+        { n: 'worker-fila-1', img: 'worker-fila', p: '—', st: 'exited', cpu: '—', mem: '—' },
+        { n: 'worker-redis-1', img: 'redis:7-alpine', p: ':6379', st: 'running', cpu: '0.1%', mem: '7 MB' },
+      ],
+      env: [['REDIS_URL', 'redis://redis:6379'], ['FILA_TOKEN', 'ft••••••••']],
+      logs: ['conectando em redis:6379', 'fila "pedidos" pronta', 'aguardando jobs'],
+    },
+    {
+      n: 'painel-admin', stack: 'Vue', cor: 'ok', b: 'develop', st: 'running', portas: ':8080 :5433', path: '~/projetos/painel-admin',
+      branches: ['main', 'develop', 'feat/filtro-periodo'],
+      commits: [
+        ['b6e1f43', 'feat: filtro por período no dashboard', 'há 3 h', ['+ <DateRange v-model="periodo" />']],
+        ['5d0c92e', 'fix: permissão do papel financeiro', 'ontem', ["- can('ver', 'caixa')", "+ can('ver', 'financeiro.caixa')"]],
+      ],
+      cts: [
+        { n: 'painel-nginx-1', img: 'nginx:1.27-alpine', p: ':8080', st: 'running', cpu: '0.3%', mem: '12 MB' },
+        { n: 'painel-pg-1', img: 'postgres:16', p: ':5433', st: 'running', cpu: '0.9%', mem: '58 MB' },
+      ],
+      env: [['APP_URL', 'http://localhost:8080'], ['DB_PASSWORD', 'pa••••••••']],
+      logs: ['GET / 200', 'GET /assets/index.js 200', 'GET /api/relatorios?periodo=30d 200'],
+    },
+  ];
+  const TEMAS = [['devscope', 'DevScope'], ['tokyo-night', 'Tokyo Night'], ['catppuccin', 'Catppuccin'], ['gruvbox', 'Gruvbox'], ['light', 'Light']];
+  const MODS = [
+    { id: 'overview', nome: 'Visão Geral', g: 'PROJETO', glifo: '⌂', cor: 'var(--t-ac)' },
+    { id: 'git', nome: 'Git', g: 'CÓDIGO', glifo: '⑂', cor: 'var(--t-warn)' },
+    { id: 'containers', nome: 'Containers', g: 'EXECUÇÃO', glifo: '▣', cor: 'var(--t-dock)' },
+  ];
+  const projSt = (p: Proj) => (p.cts.some((c) => c.st === 'running') && p.cts.every((c) => c.st !== 'exited') ? 'running' : 'exited');
+
+  /* ondas em Braille, como internal/ui/spark.go */
+  const BIT_E = [0x40, 0x04, 0x02, 0x01], BIT_D = [0x80, 0x20, 0x10, 0x08];
+  const altura = (kind: string, col: number, cols: number, f: number) => {
+    switch (kind) {
+      case 'running': return clamp(2 + Math.round(1.6 * Math.sin((col + f) / 1.7)), 1, 4);
+      case 'starting': return col < 1 + (f % cols) ? 4 : 1;
+      case 'stopping': return col < cols - (f % cols) ? 4 : 1;
+      case 'restarting': return col === f % cols ? 4 : 1;
+      case 'exited': return 1;
+      default: return (col + f) % 2 ? 1 : 0;
+    }
+  };
+  const onda = (kind: string, cols: number, f: number) => {
+    let s = '';
+    for (let c = 0; c < Math.ceil(cols / 2); c++) {
+      let m = 0;
+      const he = altura(kind, c * 2, cols, f), hd = c * 2 + 1 < cols ? altura(kind, c * 2 + 1, cols, f) : 0;
+      for (let i = 0; i < he; i++) m |= BIT_E[i];
+      for (let i = 0; i < hd; i++) m |= BIT_D[i];
+      s += String.fromCharCode(0x2800 + m);
+    }
+    return s;
+  };
+  const w = (kind: string, cols: number) => `<span class="w w-${kind}" data-w="${kind}" data-c="${cols}">${onda(kind, cols, 0)}</span>`;
+  let quadroOnda = 0;
+  if (!RM) setInterval(() => {
+    if (document.hidden) return;
+    quadroOnda++;
+    $$('[data-w]').forEach((el) => { el.textContent = onda(el.dataset.w!, +el.dataset.c!, quadroOnda); });
+  }, 100);
+  const hora = () => new Date().toTimeString().slice(0, 8);
+  setInterval(() => $$('[data-relogio]').forEach((el) => { el.textContent = hora(); }), 1000);
+
+  type Estado = { tela: 'lista' | 'projeto'; sel: number; filtro: string; filtrando: boolean; mod: number; gsel: number; csel: number; det: number; tema: number; toast: string };
+  const novoEstado = (): Estado => ({ tela: 'lista', sel: 0, filtro: '', filtrando: false, mod: 1, gsel: 0, csel: 0, det: 0, tema: 0, toast: '' });
+  const visiveis = (e: Estado) => PROJ.filter((p) => !e.filtro || [p.n, p.path, p.b, p.stack].join(' ').toLowerCase().includes(e.filtro.toLowerCase()));
+
+  function cabecalho() {
+    return `<div class="linha"><span><b class="pri"><span data-alvo>◆</span> DevScope v1.7.5</b>  <span>Developer Command Center</span></span><b class="pri" data-relogio>${hora()}</b></div>
+      <div class="linha sub"><span>Linux x86_64 · up 1d 4h · load 0.42 · docker 9 · 8.6/13.3 GB</span><span class="t-sub-dir">varrido agora</span></div>`;
+  }
+
+  function telaLista(e: Estado) {
+    const vs = visiveis(e), rod = PROJ.filter((p) => projSt(p) === 'running').length;
+    const p = vs[e.sel];
+    const filtro = e.filtrando || e.filtro
+      ? `<span><b class="ac">/</b> ${esc(e.filtro)}${e.filtrando ? '<span class="cursor-t"></span>' : ''} <span class="mu">· esc limpa</span></span>`
+      : '<span class="sub">/ filtrar · nome, path, branch ou framework</span>';
+    const linhas = vs.map((q, i) => `<div class="lin grade${i === e.sel ? ' sel' : ''}">${w(projSt(q), 7)}<b>${q.n}</b><span class="${q.cor}">${q.stack}</span><span class="ac">${q.b}</span><span>${q.cts.length}</span><span class="sub">${q.portas}</span><span class="sub">${q.path}</span></div>`).join('')
+      || '<div class="lin mu">nenhum projeto com esse filtro</div>';
+    const st = p && projSt(p) === 'running' ? '<span class="ok">rodando</span>' : '<span class="bad">parado</span>';
+    return `${cabecalho()}
+      <div class="t-met"><span>CPU <b class="ok">29%</b> ${w('running', 8)}</span><span>RAM <b class="warn">64%</b> <span class="warn">⣶⣶⣶⣶</span></span><span>DISK <b class="ok">6%</b> <span class="ok">⣀⣀⣀⣀</span></span></div>
+      <div class="t-proj"><span><b class="ac">PROJETOS</b> ${PROJ.length}   <span class="ok">⣿ ${rod} rodando</span>   <span class="bad">⣀ ${PROJ.length - rod} parado</span></span>${filtro}</div>
+      <div class="t-cabtab grade"><span></span><span>NOME</span><span>STACK</span><span>BRANCH</span><span>CTR</span><span>PORTAS</span><span>CAMINHO</span></div>
+      <div data-z="lista">${linhas}</div>
+      <div class="vazio"></div>
+      <div class="t-resumo">${p ? `${w(projSt(p), 7)} <b>${p.n}</b>  <span class="sub">${p.path}</span><br><span class="${p.cor}">${p.stack}</span> · <span class="ac">${p.b}</span> · ${p.cts.length} containers · ${st}` : '&nbsp;<br>&nbsp;'}</div>
+      <div class="t-teclas">${e.toast ? `<span class="t-toast">${e.toast}</span>` : '<b>↑↓</b> navegar · <b>ENTER</b> git · <b>c</b> containers · <b>/</b> filtrar · <b>^p</b> fuzzy · <b>S-E</b> terminal · <b>T</b> tema · <b>?</b> ajuda · <b>q</b> sair'}</div>`;
+  }
+
+  function telaProjeto(e: Estado) {
+    const p = visiveis(e)[e.sel] || PROJ[0], m = MODS[e.mod];
+    const saude = projSt(p) === 'running' ? `${w('running', 6)} <span class="ok">Healthy</span>` : `${w('exited', 6)} <span class="warn">Degraded</span>`;
+    let grupoAnt = '';
+    const lado = MODS.map((x, i) => {
+      const g = x.g !== grupoAnt ? `<div class="grupo-t" style="color:${x.cor}">${x.g}</div>` : '';
+      grupoAnt = x.g;
+      return `${g}<div class="mod${i === e.mod ? ' on' : ''}"><span style="color:${x.cor}">${x.glifo}</span> ${x.nome}</div>`;
+    }).join('');
+    let corpo = '';
+    if (m.id === 'git') {
+      const c = p.commits[Math.min(e.gsel, p.commits.length - 1)];
+      corpo = `<div><b class="warn">⑂ GIT</b>  <span class="sub">${p.n}</span>  <span class="ac">⑂ ${p.b}</span>  <span class="sub">↑1 p/ enviar · 2 modificados</span></div>
+        <div class="cols">
+          <div class="box" data-z="branches"><span class="bt">BRANCHES</span>${p.branches.map((b) => `<div>${b === p.b ? '<span class="pri">●</span> ' : '&nbsp;&nbsp;'}${b}</div>`).join('')}</div>
+          <div class="box foco" data-z="commits"><span class="bt">COMMITS · ${p.b}</span>${p.commits.map((x, i) => `<div class="lin gc${x === c ? ' sel' : ''}"><span class="warn">${x[0]}</span><span>${esc(x[1])}</span><span class="sub">${x[2]}</span></div>`).join('')}</div>
+        </div>
+        <div class="box grow" data-z="diff"><span class="bt">DIFF · ${c[0]}</span><div class="sub">${esc(c[1])}</div><br>${c[3].map((l) => `<div class="dl ${l[0] === '+' ? 'add' : 'rem'}">${esc(l)}</div>`).join('')}</div>`;
+    } else if (m.id === 'containers') {
+      const no = p.cts.filter((c) => c.st === 'running').length;
+      const ct = p.cts[Math.min(e.csel, p.cts.length - 1)];
+      const det = e.det === 2
+        ? p.env.map(([k, v]) => `<div><span class="env-k">${k}</span>=<span class="${v.includes('•') ? 'mask' : ''}">${esc(v)}</span></div>`).join('')
+        : e.det === 1
+          ? `<div>CPU ${ct.cpu}  ${w(ct.st === 'running' ? 'running' : 'idle', 24)}</div><div>MEM ${ct.mem}</div><div>NET 285.80 MB</div><div class="sub">g cicla métrica</div>`
+          : (ct.st === 'running' ? p.logs : ['container parado', 'r inicia · s para']).map((l) => `<div class="sub">${esc(l)}</div>`).join('');
+      corpo = `<div><b class="dock">▣ CONTAINERS</b>  <span class="sub">${p.n}</span>  <span class="ok">${no} no ar</span></div>
+        <div class="box foco" data-z="containers"><span class="bt">LISTA (${p.cts.length})</span>
+          <div class="cc sub"><span></span><span>ESTADO</span><span>NOME</span><span>IMAGEM</span><span>PORTAS</span><span>CPU</span><span>MEM</span></div>
+          ${p.cts.map((x) => `<div class="lin cc${x === ct ? ' sel' : ''}">${w(x.st, 10)}<span class="w-${x.st}">${x.st}</span><b>${x.n}</b><span class="sub">${x.img}</span><span class="ac">${x.p}</span><span>${x.cpu}</span><span class="sub">${x.mem}</span></div>`).join('')}
+        </div>
+        <div class="abas-d">${['1 logs', '2 métricas', '3 env'].map((t, i) => `<span class="${i === e.det ? 'on' : ''}">${t}</span>`).join('')}</div>
+        <div class="box grow" data-z="detalhe"><span class="bt">${['LOGS', 'MÉTRICAS', 'ENV · segredos mascarados'][e.det]} · ${ct.n}</span>${det}</div>`;
+    } else {
+      corpo = `<div><b class="ac">⌂ VISÃO GERAL</b>  <span class="sub">${p.n}</span></div>
+        <div class="box"><span class="bt">PROJETO</span><div>stack&nbsp;&nbsp;&nbsp;&nbsp;<span class="${p.cor}">${p.stack}</span></div><div>runtime&nbsp;&nbsp;${p.cts.length} containers · <span class="ac">${p.portas}</span> · compose</div><div>git&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="ac">${p.b}</span> · último commit ${p.commits[0][2]}</div></div>
+        <div class="box grow"><span class="bt">ATIVIDADE</span>${p.commits.map((c) => `<div><span class="warn">${c[0]}</span> ${esc(c[1])} <span class="sub">${c[2]}</span></div>`).join('')}</div>`;
+    }
+    const teclas = m.id === 'git' ? '<b>↑↓</b> commits · <b>enter</b> diff · <b>c</b> commit · <b>a</b> stage · <b>p</b> pull · <b>P</b> push · <b>^g</b> grafo'
+      : m.id === 'containers' ? '<b>↑↓</b> lista · <b>r</b> iniciar · <b>s</b> parar · <b>1 2 3</b> logs, métricas, env · <b>S-E</b> shell'
+        : '<b>tab</b> próximo módulo';
+    return `${cabecalho()}
+      <div class="t-proj-tela" style="--g:${m.cor}">
+        <aside class="t-side"><div><b>◆ devscope</b> <span class="sub">v1.7.5</span></div><div class="sub">${p.n}</div><div>${saude}</div><div class="ac">⑂ ${p.b}</div><hr>${lado}<div class="vazio"></div><div class="sub">tab · shift+tab · esc</div></aside>
+        <div class="t-main">${corpo}</div>
+      </div>
+      <div class="t-teclas">${e.toast ? `<span class="t-toast">${e.toast}</span>` : `${teclas} · <b>tab</b> módulo · <b>esc</b> voltar`}</div>`;
+  }
+
+  const desenha = (raiz: HTMLElement, e: Estado) => {
+    raiz.dataset.tema = TEMAS[e.tema][0];
+    raiz.innerHTML = e.tela === 'lista' ? telaLista(e) : telaProjeto(e);
+  };
+
+  /* janela desenhada em tamanho fixo e escalada para caber */
+  function encaixa(janela: HTMLElement, larguraDisp: () => number, caixa: HTMLElement, alturaMax?: () => number) {
+    const lw = larguraDisp();
+    janela.classList.toggle('estreita', lw < 760);
+    const dw = janela.offsetWidth, dh = janela.offsetHeight;
+    let k = lw / dw;
+    if (alturaMax) k = Math.min(k, alturaMax() / dh);
+    janela.style.setProperty('--k', String(k));
+    caixa.style.setProperty('--jw', dw * k + 'px');
+    caixa.style.setProperty('--jh', dh * k + 'px');
+    if (caixa.dataset.palco !== undefined) caixa.style.height = dh * k + 'px';
+  }
+
+  /* =================== TOPO: cubo preso ao scroll =================== */
+  (() => {
+    const hero = $('[data-hero]'), wrap = $('[data-cubo-wrap]'), el = $('[data-cubo]');
+    if (!hero || !el) return;
+    const S = 68;
+    const COR = ['#B32626', '#D97316', '#DEDEDA', '#D6A912', '#1FA24C', '#2563C7'];
+    const FACE = ['rotateY(90deg)', 'rotateY(-90deg)', 'rotateX(-90deg)', 'rotateX(90deg)', '', 'rotateY(180deg)'];
+    const LADO = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
+    const EIXO = ['rotateX', 'rotateY', 'rotateZ'];
+    const giro = document.createElement('div'); giro.className = 'cubo-giro'; el.appendChild(giro);
+    type Cb = { el: HTMLElement; p: number[]; R: number[][] };
+    const cubos: Cb[] = [];
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+      const p = [x, y, z], d = document.createElement('div');
+      d.className = 'cb';
+      d.innerHTML = FACE.map((t, f) => {
+        const fora = p[LADO[f][0]] === LADO[f][1];
+        return `<i${fora ? ' class="s"' : ''} style="transform:${t} translateZ(${S / 2}px)${fora ? `;--c:${COR[f]}` : ''}"></i>`;
+      }).join('');
+      giro.appendChild(d);
+      cubos.push({ el: d, p, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] });
+    }
+    const rot = (v: number[], ax: number, s: number) => {
+      const [a, b, c] = v;
+      if (ax === 0) return s > 0 ? [a, -c, b] : [a, c, -b];
+      if (ax === 1) return s > 0 ? [c, b, -a] : [-c, b, a];
+      return s > 0 ? [-b, a, c] : [b, -a, c];
+    };
+    const base = (c: Cb) => `translate3d(${c.p[0] * S}px,${c.p[1] * S}px,${c.p[2] * S}px) matrix3d(${[...c.R[0], 0, ...c.R[1], 0, ...c.R[2], 0, 0, 0, 0, 1].join(',')})`;
+    type Mov = { ax: number; l: number; s: number };
+    const aplica = (m: Mov) => cubos.forEach((c) => { if (c.p[m.ax] === m.l) { c.p = rot(c.p, m.ax, m.s); c.R = c.R.map((col) => rot(col, m.ax, m.s)); } });
+
+    // embaralhamento fixo (semente), para a página ser sempre igual
+    let semente = 7;
+    const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+    const EMB: Mov[] = [];
+    for (let i = 0, ax = -1; i < 16; i++) {
+      let n; do { n = Math.floor(rnd() * 3); } while (n === ax);
+      ax = n; EMB.push({ ax, l: Math.floor(rnd() * 3) - 1, s: rnd() < 0.5 ? 1 : -1 });
+    }
+    EMB.forEach(aplica);
+    const SOL = EMB.slice().reverse().map((m) => ({ ax: m.ax, l: m.l, s: -m.s }));
+    let feitos = 0, ultimoQ = -1;
+    const resolve = (q: number) => {
+      if (q === ultimoQ) return;
+      ultimoQ = q;
+      const k = Math.min(SOL.length, Math.floor(q)), f = k < SOL.length ? q - k : 0;
+      while (feitos < k) aplica(SOL[feitos++]);
+      while (feitos > k) { const m = SOL[--feitos]; aplica({ ax: m.ax, l: m.l, s: -m.s }); }
+      const m = SOL[k];
+      cubos.forEach((c) => {
+        c.el.style.transform = f > 0 && m && c.p[m.ax] === m.l ? `${EIXO[m.ax]}(${90 * m.s * io(f)}deg) ${base(c)}` : base(c);
+      });
+    };
+    resolve(0);
+    const vista = (yaw: number, pit: number) => { giro.style.transform = `rotateX(${pit}rad) rotateY(${yaw}rad)`; };
+    vista(0.62, -0.5);
+    if (RM) return;
+
+    const titulo = $('[data-titulo]'), antes = $$('[data-antes]'), cats = $$('[data-cat]'), legs = $$('[data-leg]');
+    const caixaTui = $('[data-hero-tui]'), janela = $('[data-janela-hero]'), tui = $('[data-tui-hero]');
+    desenha(tui, novoEstado());
+    const estreito = () => innerWidth < 820;
+    const ajusta = () => encaixa(janela, () => Math.min(innerWidth - 32, 1180), caixaTui, () => innerHeight - 80 - (estreito() ? 170 : 130));
+    ajusta();
+    addEventListener('resize', ajusta);
+
+    // posições dos comandos e das categorias, em fração da tela
+    const POS_ANTES = () => estreito()
+      ? [[.5, .13], [.5, .19], [.5, .25], [.5, .31], [.5, .67], [.5, .73], [.5, .79], [.5, .85]]
+      : [[.2, .22], [.13, .38], [.21, .54], [.14, .7], [.8, .22], [.87, .38], [.79, .54], [.86, .7]];
+    const POS_CATS = () => estreito()
+      ? [[.27, .68], [.73, .68], [.27, .74], [.73, .74], [.27, .8], [.73, .8]]
+      : [[.25, .34], [.22, .48], [.25, .62], [.75, .34], [.78, .48], [.75, .62]];
+
+    let vivo = false;
+    new IntersectionObserver(([e]) => { vivo = e.isIntersecting; if (vivo) requestAnimationFrame(quadro); }).observe(hero);
+
+    function quadro(ms: number) {
+      if (!vivo) return;
+      const r = hero.getBoundingClientRect();
+      const p = clamp(-r.top / (r.height - innerHeight));
+      const W = innerWidth, H = innerHeight, est = estreito();
+
+      // título sai; o cubo vai da direita para o centro
+      const tSai = sai(faixa(p, 0.03, 0.14));
+      titulo.style.opacity = String(1 - tSai);
+      titulo.style.transform = `translateY(${-30 * tSai}px)`;
+      titulo.style.visibility = tSai >= 1 ? 'hidden' : '';
+      const centro = io(faixa(p, 0.02, 0.16));
+      const ini = est ? { x: W / 2, y: H * 0.29, s: Math.min(W / 560, 0.66) } : { x: W * 0.73, y: H * 0.5, s: clamp(Math.min(W / 1250, H / 760), 0.72, 1.15) };
+      const meio = est ? { x: W / 2, y: H * 0.49, s: Math.min(W / 620, 0.6) } : { x: W / 2, y: H * 0.46, s: clamp(H / 920, 0.72, 1.05) };
+      let cx = lerp(ini.x, meio.x, centro), cy = lerp(ini.y, meio.y, centro), sc = lerp(ini.s, meio.s, centro);
+
+      resolve(faixa(p, 0.24, 0.56) * SOL.length);
+
+      // viagem até o ◆ da TUI
+      const alvo = $('[data-alvo]', tui);
+      const v = io(faixa(p, 0.7, 0.86));
+      if (v > 0) {
+        const a = alvo.getBoundingClientRect();
+        cx = lerp(cx, a.left + a.width / 2, v); cy = lerp(cy, a.top + a.height / 2, v);
+        sc = lerp(sc, (a.height * 1.4) / 340, v);
+      }
+      wrap.style.transform = `translate(${cx}px, ${cy}px) scale(${sc})`;
+      const chega = faixa(p, 0.85, 0.88);
+      wrap.style.opacity = String(1 - chega);
+      alvo.style.opacity = String(chega);
+      const t = ms / 1000;
+      vista(0.62 + t * 0.22 + p * 3, -0.5 + Math.sin(t * 0.4) * 0.08);
+
+      // os oito comandos aparecem e são engolidos pelo cubo
+      const PA = POS_ANTES();
+      antes.forEach((li, i) => {
+        const ap = sai(faixa(p, 0.08 + i * 0.012, 0.14 + i * 0.012));
+        const eng = io(faixa(p, 0.27 + i * 0.033, 0.33 + i * 0.033));
+        const x = lerp(PA[i][0] * W, cx, eng), y = lerp(PA[i][1] * H, cy, eng);
+        li.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 50%)) scale(${lerp(0.92 + 0.08 * ap, 0.3, eng)}) rotate(${(i % 2 ? 1 : -1) * 2 * (1 - eng)}deg)`;
+        li.style.opacity = String(ap * (1 - eng));
+      });
+
+      // as seis categorias
+      const PC = POS_CATS();
+      const someCat = 1 - faixa(p, 0.69, 0.74);
+      cats.forEach((li, i) => {
+        const ap = sai(faixa(p, 0.58 + i * 0.015, 0.63 + i * 0.015)) * someCat;
+        li.style.transform = `translate(calc(${PC[i][0] * W}px - 50%), calc(${PC[i][1] * H + (1 - ap) * 14}px - 50%))`;
+        li.style.opacity = String(ap);
+      });
+
+      // janela da TUI
+      const j = sai(faixa(p, 0.7, 0.82));
+      caixaTui.style.opacity = String(j);
+      caixaTui.style.transform = `translateY(${(1 - j) * 40}px) scale(${0.95 + 0.05 * j})`;
+
+      const L = [faixa(p, 0.12, 0.16) * (1 - faixa(p, 0.23, 0.26)), faixa(p, 0.28, 0.32) * (1 - faixa(p, 0.54, 0.57)), faixa(p, 0.6, 0.63) * (1 - faixa(p, 0.69, 0.72)), faixa(p, 0.87, 0.9)];
+      legs.forEach((l, i) => { l.style.opacity = String(L[i]); });
+      requestAnimationFrame(quadro);
+    }
+  })();
+
+  /* =================== EXPERIMENTE: TUI que roda sozinha =================== */
+  (() => {
+    const palco = $('[data-palco]'), janela = $('[data-janela]'), tui = $('[data-tui]'), cam = $('[data-cam]'), hud = $('[data-hud]');
+    if (!palco) return;
+    const caps = $$('[data-caps] li'), pausa = $<HTMLButtonElement>('[data-pausa]'), recomeca = $<HTMLButtonElement>('[data-recomeca]'), aviso = $('[data-aviso-ctl]');
+    const ajusta = () => encaixa(janela, () => palco.clientWidth, palco);
+    ajusta();
+    new ResizeObserver(ajusta).observe(palco);
+
+    let e = novoEstado();
+    let toastT = 0;
+    const r = () => desenha(tui, e);
+    const toast = (msg: string) => { e.toast = msg; r(); clearTimeout(toastT); toastT = window.setTimeout(() => { e.toast = ''; r(); }, 2200); };
+    r();
+
+    const muda = (ct: Ct, meio: string, dur: number, fim: string) => {
+      ct.st = meio; r();
+      setTimeout(() => {
+        ct.st = fim;
+        if (fim === 'running') { ct.cpu = '0.4%'; ct.mem = '48 MB'; } else { ct.cpu = '—'; ct.mem = '—'; }
+        toast(fim === 'running' ? `✓ ${ct.n} no ar` : `■ ${ct.n} parado`);
+      }, dur);
+    };
+
+    function tecla(k: string) {
+      if (k === 'T') { e.tema = (e.tema + 1) % TEMAS.length; toast(`tema · ${TEMAS[e.tema][1]}`); return true; }
+      if (e.tela === 'lista') {
+        const vs = visiveis(e);
+        if (e.filtrando) {
+          if (k === 'Escape') { e.filtro = ''; e.filtrando = false; }
+          else if (k === 'Enter') e.filtrando = false;
+          else if (k === 'Backspace') e.filtro = e.filtro.slice(0, -1);
+          else if (k.length === 1) { e.filtro += k; e.sel = 0; }
+          else return false;
+        } else if (k === 'ArrowDown' || k === 'j') e.sel = Math.min(vs.length - 1, e.sel + 1);
+        else if (k === 'ArrowUp' || k === 'k') e.sel = Math.max(0, e.sel - 1);
+        else if (k === '/') e.filtrando = true;
+        else if (k === 'Escape' && e.filtro) { const n = vs[e.sel]?.n; e.filtro = ''; e.sel = Math.max(0, PROJ.findIndex((q) => q.n === n)); }
+        else if ((k === 'Enter' || k === 'g') && vs[e.sel]) { e.tela = 'projeto'; e.mod = 1; e.gsel = 0; }
+        else if (k === 'c' && vs[e.sel]) { e.tela = 'projeto'; e.mod = 2; e.csel = 0; e.det = 0; }
+        else return false;
+      } else {
+        const p = visiveis(e)[e.sel] || PROJ[0], m = MODS[e.mod].id;
+        const ct = p.cts[Math.min(e.csel, p.cts.length - 1)];
+        if (k === 'Escape') { e.tela = 'lista'; if (e.filtro) { e.sel = Math.max(0, PROJ.indexOf(p)); e.filtro = ''; } }
+        else if (k === 'Tab') { e.mod = (e.mod + 1) % MODS.length; e.det = 0; }
+        else if (k === 'ShiftTab') { e.mod = (e.mod + MODS.length - 1) % MODS.length; e.det = 0; }
+        else if (m === 'git' && (k === 'ArrowDown' || k === 'j')) e.gsel = Math.min(p.commits.length - 1, e.gsel + 1);
+        else if (m === 'git' && (k === 'ArrowUp' || k === 'k')) e.gsel = Math.max(0, e.gsel - 1);
+        else if (m === 'containers' && (k === 'ArrowDown' || k === 'j')) e.csel = Math.min(p.cts.length - 1, e.csel + 1);
+        else if (m === 'containers' && (k === 'ArrowUp' || k === 'k')) e.csel = Math.max(0, e.csel - 1);
+        else if (m === 'containers' && ['1', '2', '3'].includes(k)) e.det = +k - 1;
+        else if (m === 'containers' && k === 'r') { if (ct.st === 'exited') muda(ct, 'starting', 1500, 'running'); else if (ct.st === 'running') muda(ct, 'restarting', 1300, 'running'); else return false; }
+        else if (m === 'containers' && k === 's') { if (ct.st === 'running') muda(ct, 'stopping', 1300, 'exited'); else return false; }
+        else return false;
+      }
+      r();
+      return true;
+    }
+
+    const ROTULO: Record<string, string> = { ArrowDown: '↓', ArrowUp: '↑', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab', ShiftTab: '⇧ Tab', T: '⇧ T', Backspace: '⌫' };
+    const mostraTecla = (k: string) => {
+      const kb = document.createElement('kbd'); kb.textContent = ROTULO[k] || k;
+      hud.appendChild(kb);
+      setTimeout(() => kb.remove(), 1100);
+    };
+
+    const pos = (el: HTMLElement) => {
+      let x = 0, y = 0, n: HTMLElement | null = el;
+      while (n && n !== cam) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; }
+      return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+    };
+    const zoom = (sel: string | null, s = 1.6) => {
+      const el = sel ? $(`[data-z="${sel}"]`, tui) : null;
+      if (!el) { cam.style.transform = ''; return; }
+      const p = pos(el), W = cam.offsetWidth, H = cam.offsetHeight;
+      const tx = clamp(W / 2 - (p.x + p.w / 2) * s, W - W * s, 0), ty = clamp(H / 2 - (p.y + p.h / 2) * s, H - H * s, 0);
+      cam.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    };
+
+    const teclado = (ev: KeyboardEvent) => {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return null;
+      const k = ev.key === 'Tab' && ev.shiftKey ? 'ShiftTab' : ev.key;
+      if ((k === 'Tab' || k === 'ShiftTab') && e.tela === 'lista') return null; // na lista o Tab sai da TUI
+      return k;
+    };
+
+    if (RM) {
+      palco.addEventListener('keydown', (ev) => { const k = teclado(ev); if (k && tecla(k)) ev.preventDefault(); });
+      return;
+    }
+
+    let ativo = false, pausado = false, versao = 0, controle = false;
+    const PAROU = Symbol();
+    const espera = async (ms: number) => {
+      const v = versao;
+      let t = 0, ant = performance.now();
+      while (t < ms) {
+        await new Promise((res) => requestAnimationFrame(res));
+        if (v !== versao) throw PAROU;
+        const agora = performance.now();
+        if (ativo && !pausado && !document.hidden) t += Math.min(agora - ant, 100);
+        ant = agora;
+      }
+    };
+    const aperta = async (k: string, depois = 700) => { mostraTecla(k); tecla(k); await espera(depois); };
+    const cap = (i: number) => caps.forEach((c, j) => c.classList.toggle('on', j === i));
+    const largo = () => !janela.classList.contains('estreita');
+
+    async function filme() {
+      e = novoEstado();
+      Object.assign(PROJ[2].cts[0], { st: 'exited', cpu: '—', mem: '—' });
+      zoom(null); r(); cap(0);
+      await espera(1400);
+      await aperta('ArrowDown', 650); await aperta('ArrowDown', 650); await aperta('ArrowDown', 900);
+      await aperta('/', 500);
+      for (const ch of 'api') await aperta(ch, 380);
+      await espera(1000);
+      await aperta('Escape', 900);
+
+      cap(1);
+      await aperta('Enter', 900);
+      zoom('commits', largo() ? 1.5 : 1.2);
+      await espera(900);
+      await aperta('ArrowDown', 1000); await aperta('ArrowDown', 1000);
+      zoom('diff', largo() ? 1.6 : 1.25);
+      await espera(1900);
+      zoom(null); await espera(700);
+
+      cap(2);
+      await aperta('Tab', 900);
+      await aperta('3', 600);
+      zoom('detalhe', largo() ? 1.7 : 1.3);
+      await espera(2400);
+      zoom(null); await espera(600);
+      await aperta('1', 500);
+      await aperta('Escape', 900);
+
+      cap(3);
+      await aperta('ArrowDown', 500); await aperta('ArrowDown', 800);
+      await aperta('c', 900);
+      zoom('containers', largo() ? 1.4 : 1.2);
+      await espera(900);
+      await aperta('r', 3400);
+      zoom(null); await espera(800);
+      await aperta('Escape', 1000);
+
+      cap(4);
+      for (let i = 0; i < TEMAS.length; i++) await aperta('T', i === TEMAS.length - 1 ? 1800 : 1300);
+      await espera(800);
+    }
+    const roda = async () => {
+      const v = ++versao;
+      try { while (v === versao) await filme(); } catch (err) { if (err !== PAROU) throw err; }
+    };
+
+    const assume = () => {
+      if (controle) return;
+      controle = true; versao++; zoom(null); cap(-1);
+      aviso.hidden = false; pausa.hidden = true;
+    };
+    palco.addEventListener('pointerdown', () => { assume(); palco.focus({ preventScroll: true }); });
+    palco.addEventListener('keydown', (ev) => {
+      const k = teclado(ev);
+      if (!k) return;
+      assume();
+      if (tecla(k)) { ev.preventDefault(); mostraTecla(k); }
+    });
+
+    let comecou = false;
+    new IntersectionObserver(([en]) => {
+      ativo = en.isIntersecting;
+      if (ativo && !comecou && !controle) { comecou = true; roda(); }
+    }, { threshold: 0.4 }).observe(palco);
+
+    pausa.addEventListener('click', () => {
+      pausado = !pausado;
+      pausa.setAttribute('aria-pressed', String(pausado));
+      pausa.textContent = pausado ? 'Continuar' : 'Pausar';
+    });
+    recomeca.addEventListener('click', () => {
+      controle = false; pausado = false; aviso.hidden = true; pausa.hidden = false;
+      pausa.setAttribute('aria-pressed', 'false'); pausa.textContent = 'Pausar';
+      comecou = true; roda();
+    });
+  })();
+
+  /* =================== GRAVAÇÕES =================== */
+  (() => {
+    const abas = $$<HTMLButtonElement>('[data-gaba]'), paineis = $$('[data-gpainel]');
+    if (!abas.length) return;
+    const vids = paineis.map((p) => $<HTMLVideoElement>('video', p));
+    let visivel = false, atual = 0;
+    const toca = () => vids.forEach((v, i) => { if (i === atual && visivel && !RM) v.play().catch(() => {}); else v.pause(); });
+    const escolhe = (i: number, foco = false) => {
+      atual = i;
+      abas.forEach((a, j) => { a.setAttribute('aria-selected', String(j === i)); a.tabIndex = j === i ? 0 : -1; });
+      paineis.forEach((p, j) => { p.hidden = j !== i; });
+      vids[i].preload = 'auto';
+      if (foco) abas[i].focus();
+      toca();
+    };
+    abas.forEach((a, i) => {
+      a.addEventListener('click', () => escolhe(i));
+      a.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowRight') { ev.preventDefault(); escolhe((i + 1) % abas.length, true); }
+        if (ev.key === 'ArrowLeft') { ev.preventDefault(); escolhe((i + abas.length - 1) % abas.length, true); }
+      });
+    });
+    new IntersectionObserver(([en]) => { visivel = en.isIntersecting; toca(); }, { threshold: 0.4 }).observe($('.grav'));
+  })();
+
+  /* =================== passos que se marcam em sequência =================== */
+  (() => {
+    const grupos = $$('[data-etapas], [data-checks]');
+    if (RM) { grupos.forEach((g) => $$('li', g).forEach((li) => li.classList.add('feito'))); return; }
+    const ob = new IntersectionObserver((es) => es.forEach((en) => {
+      if (!en.isIntersecting) return;
+      ob.unobserve(en.target);
+      $$('li', en.target).forEach((li, i) => setTimeout(() => li.classList.add('feito'), 400 + i * 420));
+    }), { threshold: 0.5 });
+    grupos.forEach((g) => ob.observe(g));
+  })();
+</script>
+</Base>

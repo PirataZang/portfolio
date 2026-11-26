@@ -438,50 +438,13 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
               </div>
             </div>
 
-            <div aria-hidden="true" style="flex:1 1 400px;min-width:0;align-self:center;border:1px solid #232a33;border-radius:10px;background:#080b10;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.5;color:#a9b3bf;overflow:hidden">
-              <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 14px;background:#10151c;border-bottom:1px solid #232a33">
-                <span><b style="color:#5aa9ff">DevScope v1.6.9</b> <span style="color:#808b98">· projetos 4</span></span>
-                <span class="stk"><span class="ph pa" style="color:#46d17e;text-align:right">● ao vivo</span><span class="ph pe" style="color:#f2665c;text-align:right">✗ 1 erro</span></span>
+            <a href={`${HOST}/devscope/`} tabindex="-1" aria-hidden="true" style="flex:1 1 400px;min-width:0;align-self:center;display:block;border:1px solid #232a33;border-radius:10px;background:#0b0f14;overflow:hidden">
+              <div style="display:flex;align-items:center;gap:5px;padding:10px 14px;border-bottom:1px solid #232a33;font-family:'JetBrains Mono',monospace;font-size:11px;color:#808b98">
+                {['#B32626', '#D97316', '#DEDEDA', '#D6A912', '#1FA24C', '#2563C7'].map((c) => <i style={`width:9px;height:9px;border-radius:2px;background:${c}`}></i>)}
+                <span style="margin-left:10px">devscope · laravel-sync · containers</span>
               </div>
-              <div style="padding:10px 14px 12px;display:flex;flex-direction:column;gap:2px">
-                <div style="display:grid;grid-template-columns:5ch minmax(0,1fr) auto;gap:0 12px;padding:3px 6px;margin:0 -6px;color:#808b98;font-size:11px"><span></span><span>PROJETO</span><span>STATUS</span></div>
-                <div style="display:grid;grid-template-columns:5ch minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:3px 6px;margin:0 -6px">
-                  <span style="color:#46d17e;font-size:15px;letter-spacing:1px"><b class="wv" style="--i:0;font-weight:400">⣀</b><b class="wv" style="--i:1;font-weight:400">⣤</b><b class="wv" style="--i:2;font-weight:400">⣶</b><b class="wv" style="--i:3;font-weight:400">⣿</b></span>
-                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8ecf1">api-pedidos <span style="color:#808b98">laravel · main</span></span>
-                  <span style="color:#46d17e">rodando</span>
-                </div>
-                <div style="display:grid;grid-template-columns:5ch minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:3px 6px;margin:0 -6px">
-                  <span style="color:#46d17e;font-size:15px;letter-spacing:1px"><b class="wv" style="--i:2;font-weight:400">⣠</b><b class="wv" style="--i:3;font-weight:400">⣴</b><b class="wv" style="--i:4;font-weight:400">⣾</b><b class="wv" style="--i:5;font-weight:400">⣿</b></span>
-                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8ecf1">landing <span style="color:#808b98">vite · :5173</span></span>
-                  <span style="color:#46d17e">rodando</span>
-                </div>
-                <div class="rowerr" style="--ofs:0s;display:grid;grid-template-columns:5ch minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:3px 6px;margin:0 -6px;border-radius:4px">
-                  <span class="stk" style="font-size:15px;letter-spacing:1px">
-                    <span class="ph pa" style="color:#46d17e"><b class="wv" style="--i:1;font-weight:400">⣀</b><b class="wv" style="--i:2;font-weight:400">⣤</b><b class="wv" style="--i:3;font-weight:400">⣶</b><b class="wv" style="--i:4;font-weight:400">⣿</b></span>
-                    <span class="ph p2" style="color:#f2665c">⣀⣀⡀⠀</span>
-                    <span class="ph p3" style="color:#f2b84b">⣀⣀⣤⣶</span>
-                  </span>
-                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8ecf1">worker-fila <span style="color:#808b98">node · main</span></span>
-                  <span class="stk" style="text-align:right">
-                    <span class="ph p1" style="color:#46d17e">rodando</span>
-                    <span class="ph p2" style="color:#f2665c">✗ exit 1</span>
-                    <span class="ph p3" style="color:#f2b84b">↻ restart</span>
-                    <span class="ph p4" style="color:#46d17e">rodando <span class="pop" style="--ofs:0s">:]</span></span>
-                  </span>
-                </div>
-                <div style="display:grid;grid-template-columns:5ch minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:3px 6px;margin:0 -6px">
-                  <span style="color:#46d17e;font-size:15px;letter-spacing:1px"><b class="wv" style="--i:4;font-weight:400">⣤</b><b class="wv" style="--i:5;font-weight:400">⣶</b><b class="wv" style="--i:6;font-weight:400">⣿</b><b class="wv" style="--i:7;font-weight:400">⣿</b></span>
-                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8ecf1">painel-admin <span style="color:#808b98">vue · main</span></span>
-                  <span style="color:#46d17e">rodando</span>
-                </div>
-              </div>
-              <div class="stk" style="padding:10px 14px;border-top:1px solid #232a33;background:#0a0d12;font-size:12px">
-                <span class="ph p1" style="color:#808b98">$ <span class="cur" style="--c:#46d17e;width:.55em;height:1em"></span></span>
-                <span class="ph p2" style="color:#f2665c">✗ worker-fila saiu com código 1</span>
-                <span class="ph p3" style="color:#f2b84b">$ docker compose restart worker-fila</span>
-                <span class="ph p4" style="color:#46d17e">✓ worker-fila saudável. tudo certo :]</span>
-              </div>
-            </div>
+              <img src={`${HOST}/devscope/capa.webp`} alt="" loading="lazy" width="1300" height="812" style="display:block;width:100%;height:auto" />
+            </a>
           </article>
 
           <!-- SPILL: mesmo estilo do DevScope, mas assumidamente de zoeira -->
@@ -905,9 +868,7 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
 .pct{animation:count var(--dur) steps(20,end) var(--delay) backwards}
 .pct::after{counter-reset:p var(--p);content:counter(p) "%"}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes wave{0%,100%{opacity:.4;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
 @keyframes cellin{from{opacity:0;transform:translateY(8px)}}
-.wv{display:inline-block;animation:wave 1.8s ease-in-out infinite;animation-delay:calc(var(--i)*90ms)}
 .bc{display:inline-block}
 @keyframes cnt{from{--p:0}}
 .lv::after{counter-reset:p var(--p);content:counter(p) "/5"}
@@ -927,20 +888,6 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
 .bt{transition:transform .15s,box-shadow .15s}
 .bt:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--sh)}
 .bt:active{transform:none;box-shadow:none}
-@keyframes p1{0%,33%{opacity:1}34%,100%{opacity:0}}
-@keyframes p2{0%,34%{opacity:0}35%,53%{opacity:1}54%,100%{opacity:0}}
-@keyframes p3{0%,54%{opacity:0}55%,73%{opacity:1}74%,100%{opacity:0}}
-@keyframes p4{0%,74%{opacity:0}75%,99%{opacity:1}100%{opacity:0}}
-@keyframes pa{0%,33%{opacity:1}34%,74%{opacity:0}75%,100%{opacity:1}}
-@keyframes pe{0%,34%{opacity:0}35%,73%{opacity:1}74%,100%{opacity:0}}
-@keyframes rowerr{0%,34%{transform:none;background:transparent}35%{transform:translateX(-5px);background:rgba(242,102,92,.16)}37%{transform:translateX(5px)}39%{transform:translateX(-4px)}41%{transform:translateX(3px)}43%,73%{transform:none;background:rgba(242,102,92,.1)}75%,100%{transform:none;background:transparent}}
-@keyframes pop{0%,74%{transform:scale(0)}78%{transform:scale(1.35) rotate(-8deg)}82%,100%{transform:scale(1)}}
-.stk{display:grid}
-.stk>*{grid-area:1/1;min-width:0}
-.ph{opacity:0;animation-duration:10s;animation-iteration-count:infinite;animation-timing-function:linear;animation-delay:var(--ofs,0s)}
-.p1{animation-name:p1}.p2{animation-name:p2}.p3{animation-name:p3}.p4{animation-name:p4}.pa{animation-name:pa}.pe{animation-name:pe}
-.rowerr{animation:rowerr 10s linear var(--ofs,0s) infinite}
-.pop{display:inline-block;animation:pop 10s linear var(--ofs,0s) infinite}
 @keyframes glitchin{
 0%{opacity:0;transform:translateX(-16px) skewX(8deg);clip-path:inset(0 0 88% 0);filter:hue-rotate(90deg) saturate(2)}
 10%{opacity:1;transform:translateX(12px) skewX(-4deg);clip-path:inset(22% 0 52% 0)}
@@ -980,10 +927,8 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
 .h-ty,.cyc,.cmd{width:auto!important;animation:none!important}
 .fx,.sv{opacity:1!important;animation:none!important;transform:none!important}
 .cyc:not(:first-child){display:none}
-.pct,.kw,.spin,.dr,.cur,.bc,.wv,.lv{animation:none!important}
-.ph,.rowerr,.pop,.gl,.tg{animation:none!important}
-.p4,.pa{opacity:1!important}
-.pop{transform:none!important}
+.pct,.kw,.spin,.dr,.cur,.bc,.lv{animation:none!important}
+.gl,.tg{animation:none!important}
 }
 .tm button{font:inherit}
  .tm :focus-visible{outline:2px solid #fff;outline-offset:3px}
