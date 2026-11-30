@@ -534,8 +534,8 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
               <p style="margin:4px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#808b98">O que prova</p>
               <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;font-size:16px;line-height:1.5;color:#d3dae2">
                 <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#7dd3fc;font-family:'JetBrains Mono',monospace">▸</span>Rust sem unsafe, com cada tela testada em 80×24 e 120×40</li>
-                <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#7dd3fc;font-family:'JetBrains Mono',monospace">▸</span>Roda o nmap sem shell e lê o XML que ele gera</li>
-                <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#7dd3fc;font-family:'JetBrains Mono',monospace">▸</span>Confirmação de autorização antes de escanear fora da rede privada</li>
+                <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#7dd3fc;font-family:'JetBrains Mono',monospace">▸</span>Roda o nmap sem shell e explica cada pedaço do comando antes</li>
+                <li style="display:flex;gap:12px"><span aria-hidden="true" style="color:#7dd3fc;font-family:'JetBrains Mono',monospace">▸</span>Lê o XML do nmap e mostra SO, distro e versões de cada host</li>
               </ul>
               <div style="display:flex;flex-wrap:wrap;gap:10px;padding-top:6px">
                 <a class="bt" href={`${HOST}/nscope/`} style="--sh:#d8dde5;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:#7dd3fc;color:#0b0e13;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px">abrir projeto ↗</a>
@@ -544,7 +544,7 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
             </div>
 
             <a href={`${HOST}/nscope/`} tabindex="-1" aria-hidden="true" style="flex:1 1 400px;min-width:0;align-self:center;display:block;border:1px solid #232a33;border-radius:10px;background:#071225;overflow:hidden">
-              <img src={`${HOST}/nscope/tela-comando.webp`} alt="" loading="lazy" width="1280" height="720" style="display:block;width:100%;height:auto" />
+              <img src={`${HOST}/nscope/tela-resultados.webp`} alt="" loading="lazy" width="1600" height="900" style="display:block;width:100%;height:auto" />
             </a>
           </article>
 
@@ -553,7 +553,7 @@ const SPILL_CARTAS: [string, string, string, string, string, string, string, num
             <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px;font-family:'Geist','IBM Plex Sans',sans-serif">
               <p style="margin:0;font-family:'JetBrains Mono',monospace;font-size:12px;color:#808b98">drwxr-xr-x  05  app de desktop · <span style="color:#a98bf5">sem chave de API</span></p>
               <h3 class="tg" style="--ofs:-8s;margin:0;font-weight:700;font-size:38px;letter-spacing:-.04em;color:#e8ecf1"><span style="color:#a98bf5;font-family:'JetBrains Mono',monospace;font-weight:500">/</span>orbia</h3>
-              <p style="margin:0;font-size:17px;line-height:1.6;color:#a9b3bf">Acha o Ollama, o Claude Code, o Gemini CLI e o Codex instalados no PC e abre a conversa numa tela de chat, com Markdown formatado, código com botão de copiar e imagens anexadas.</p>
+              <p style="margin:0;font-size:17px;line-height:1.6;color:#a9b3bf">Acha o Ollama, o Claude Code, o Gemini CLI e o Codex instalados no PC e abre a conversa numa tela de chat, com Markdown formatado, perguntas do Claude em cartões e qualquer arquivo anexado, de imagem a PDF e planilha.</p>
               <div style="display:flex;flex-wrap:wrap;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12px">
                 <span style="padding:4px 10px;border:1px solid #232a33;border-radius:4px;color:#a9b3bf">Tauri 2</span>
                 <span style="padding:4px 10px;border:1px solid #232a33;border-radius:4px;color:#a9b3bf">Rust</span>

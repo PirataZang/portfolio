@@ -7,13 +7,15 @@ import Base from '../../../layouts/Base.astro';
   Mundo: o radar do logo, desenhado em pixel de verdade. Os dois canvas renderizam
   em baixa resolução e são ampliados sem suavização (image-rendering: pixelated),
   com dithering Bayer 4x4 no lugar de gradiente e movimento em passos de 12 fps.
-  O topo é um scan rodando com o scroll: alvo, perfil, confirmação, execução e
+  O topo é um scan rodando com o scroll: alvo, perfil, comando, execução e
   resultados. A navegação usa a gramática do próprio TUI: abas numeradas que
   respondem às teclas 1 a 6, seleção em vídeo reverso e barra "Comando final".
 
   Textos de opções e perfis vêm do catálogo do nscope (src/nmap/catalog.rs e
-  profiles.rs). As capturas de tela são do programa real contra scanme.nmap.org.
-  O scan do topo é uma simulação no navegador e está rotulado assim.
+  profiles.rs). As capturas de tela são do programa real (docs/demo/engine.py do
+  repositório) contra scanme.nmap.org; a tela de palpites de SO abre o XML de exemplo
+  fixtures/basico.xml, com dados fictícios. No celular cada captura vira um recorte
+  da mesma tela. O scan do topo é uma simulação no navegador e está rotulado assim.
 */
 
 const BASE = import.meta.env.BASE_URL;
@@ -49,12 +51,17 @@ const ABAS = [
   ['6', 'instalar', 'instalar'],
 ];
 
-/* capturas reais do programa (docs/media do repositório), em tela cheia e sem zoom */
+/* capturas reais do programa; no celular entra o recorte -m da mesma tela */
 const TELAS = [
-  { id: 'alvo', aba: 'Alvo', t: 'Alvo', d: 'Um IP, um nome ou uma rede inteira. Ao lado, os formatos aceitos e o que fazer em cada caso.' },
-  { id: 'perfis', aba: 'Perfis', t: '16 perfis prontos', d: 'Cada perfil mostra quando usar, a visibilidade estimada e o comando equivalente antes de você aplicar.' },
-  { id: 'configurar', aba: 'Configurar', t: 'Mais de 110 opções explicadas', d: 'As opções ficam em sub-abas. Cada uma diz o que faz, quando usar e o cuidado.' },
-  { id: 'comando', aba: 'Comando', t: 'O comando final, explicado', d: 'O comando em palavras simples, cada pedaço com sua explicação e os avisos ao lado, prontos para copiar (y) ou executar (r).' },
+  { id: 'alvo', aba: 'Alvo', k: '1', t: 'Alvo', d: 'Um IP, um nome ou uma rede inteira, com a validação logo abaixo. Ao lado, os formatos aceitos e o que fazer em cada caso.' },
+  { id: 'perfis', aba: 'Perfis', k: '2', t: '26 perfis prontos', d: 'Cada perfil mostra quando usar, a visibilidade estimada, se precisa de administrador e o comando equivalente antes de você aplicar.' },
+  { id: 'configurar', aba: 'Configurar', k: '3', t: '114 opções explicadas', d: 'As opções ficam em nove sub-abas. Cada uma diz o que faz, quando usar, o cuidado e traz um exemplo.' },
+  { id: 'comando', aba: 'Comando', k: '4', t: 'O comando final, explicado', d: 'O comando em palavras simples, cada pedaço explicado e os avisos agrupados por nível. Aqui o -O aparece bloqueado porque o nscope foi aberto com --sem-sudo.' },
+  { id: 'editar', aba: 'Editar', k: '5', t: 'Editar o comando', d: 'O comando inteiro num bloco editável. A lista liga e desliga recursos com Enter e mostra com ▲/▼ quanto cada um muda a visibilidade.' },
+  { id: 'execucao', aba: 'Execução', k: '6', t: 'Um scan de verdade', d: 'nmap -sV -T4 contra scanme.nmap.org: o andamento em tabela e a saída do nmap linha por linha.' },
+  { id: 'resultados', aba: 'Resultados', k: '7', t: 'Host, portas e detalhes', d: 'O resumo fixo do host e os detalhes com foco próprio. Sem -O, o SO vem dos serviços e a distro vem do banner do SSH: Ubuntu 14.04 LTS.' },
+  { id: 'so', aba: 'SO', k: '7', t: 'Palpites de SO', d: 'Com -O, cada palpite aparece com a confiança, e a distro sai do banner. Esta tela abre o XML de exemplo do repositório, com dados fictícios.' },
+  { id: 'ajuda', aba: 'Ajuda', k: '8', t: 'A referência do nmap', d: 'O tópico Opções do nmap, seção por seção: o que faz, quando usar, o cuidado e um exemplo de comando completo.' },
 ];
 
 /* comando de exemplo, na ordem em que o nscope emite as opções */
@@ -67,22 +74,32 @@ const PEDACOS = [
   { id: 'alvo', txt: 'scanme.nmap.org', tipo: 'val', titulo: 'Alvo', faz: 'O endereço, nome ou rede que será examinado. O scanme é o alvo de testes que o projeto Nmap libera, com moderação.', cuidado: 'Escaneie apenas o que você possui ou tem autorização por escrito para testar.' },
 ];
 
-/* os 16 perfis prontos; ruido = visibilidade estimada declarada no código (0 a 5) */
+/* os 26 perfis prontos; ruido = visibilidade estimada declarada no código (0 a 5) */
 const PERFIS = [
   { n: 'Restaurar padrão', s: 'Volta todas as opções ao padrão (mantém os alvos).', w: 'Para começar de novo.', r: 2, o: [] },
   { n: 'Descobrir hosts na rede', s: 'Lista as máquinas ligadas, sem olhar portas.', w: 'Primeiro passo ao mapear uma rede nova.', r: 0, o: ['-sn'] },
   { n: 'Padrão com serviços', s: 'As 1000 portas mais comuns, identificando serviço e versão.', w: 'O melhor ponto de partida para a maioria dos casos.', r: 3, o: ['-sV'], rec: true },
   { n: 'Scan rápido', s: 'Só as 100 portas mais comuns, em velocidade agressiva.', w: 'Rede local confiável, quando você quer uma visão geral em segundos.', r: 2, o: ['-F', '-T4'] },
+  { n: 'Versão rápida (leve)', s: 'As 100 portas mais comuns com detecção de versão leve (intensidade 2).', w: 'Para saber rápido o que roda em cada porta, sem a lista completa de sondas.', r: 2, o: ['-F', '-sV', '--version-light'] },
   { n: 'Todas as portas', s: 'As 65535 portas, com versão dos serviços.', w: 'Quando precisa achar serviços escondidos em portas incomuns.', r: 5, o: ['-p-', '-sV', '-T4'] },
   { n: 'Auditoria com scripts', s: 'Serviços e versão + scripts padrão (banners, certificados, títulos).', w: 'Para entender melhor cada serviço encontrado.', r: 4, o: ['-sV', '-sC'] },
   { n: 'Reconhecimento completo', s: 'Modo agressivo (-A): SO, versão, scripts e rota.', w: 'Inventário detalhado de um alvo autorizado.', r: 5, o: ['-A', '-T4'] },
+  { n: 'Detectar sistema operacional', s: 'Adivinha o SO (Linux, Windows, roteador...) pela impressão digital do TCP/IP.', w: 'Inventário de máquinas. Exige administrador e acerta mais com uma porta aberta e uma fechada.', r: 3, o: ['-O'] },
+  { n: 'SO e versão dos serviços', s: 'Sistema operacional com palpites aproximados, mais a versão de cada serviço.', w: 'Quando quer o -A sem os scripts e o traceroute.', r: 4, o: ['-sV', '-O', '--osscan-guess'] },
+  { n: 'SO em ritmo discreto', s: 'SYN e detecção de SO só nos hosts promissores, em velocidade educada (-T2).', w: 'Descobrir o SO fazendo menos barulho na rede. Leva mais tempo.', r: 2, o: ['-sS', '-O', '--osscan-limit', '-T2'] },
+  { n: 'TCP, UDP e SO em ritmo discreto', s: '100 portas TCP e UDP mais comuns e o SO, em velocidade educada (-T2).', w: 'Inventário com UDP sem chamar atenção. Lento: UDP e -T2 somam espera.', r: 2, o: ['-sS', '-sU', '-F', '-O', '-T2'] },
   { n: 'Caça a vulnerabilidades', s: 'Versão dos serviços + scripts da categoria vuln.', w: 'Auditoria de segurança com autorização. Pode gerar alertas.', r: 5, o: ['-sV', '--script=vuln'] },
   { n: 'Discreto para teste autorizado', s: 'SYN lento, sem ping, sem DNS e com pacotes fragmentados.', w: 'Testes de intrusão em que reduzir a chance de detecção faz parte do escopo.', r: 0, o: ['-sS', '-Pn', '-n', '-T2', '-f'] },
   { n: 'UDP: portas comuns', s: 'As 50 portas UDP mais comuns (DNS, SNMP, NTP...).', w: 'Para achar serviços que não usam TCP. Demora.', r: 2, o: ['-sU', '--top-ports 50'] },
+  { n: 'DNS, NTP, SNMP e VPN (UDP)', s: 'Portas UDP 53, 123, 161 e 500 com scripts que leem dados de cada serviço.', w: 'Servidores de infraestrutura que só respondem por UDP.', r: 3, o: ['-sU', '-p 53,123,161,500', '--script=dns-nsid,…'] },
   { n: 'Mapear regras de firewall', s: 'ACK scan: mostra portas filtradas x não filtradas.', w: 'Para entender o que o firewall deixa passar.', r: 1, o: ['-sA', '-F'] },
   { n: 'Sites e HTTPS', s: 'Portas web com título, cabeçalhos, métodos HTTP e certificado.', w: 'Inventário de servidores web.', r: 3, o: ['-p 80,443,8080,8443', '-sV', '--script=http-title,…'] },
   { n: 'Windows e SMB', s: 'Compartilhamento de arquivos, área de trabalho remota e dados do SO.', w: 'Redes Windows.', r: 3, o: ['-p 139,445,3389', '-sV', '--script=smb-os-discovery,…'] },
+  { n: 'Bancos de dados', s: 'MySQL, PostgreSQL, SQL Server, Oracle, Redis, Elasticsearch e MongoDB, com versão e dados básicos.', w: 'Achar bancos expostos na rede.', r: 3, o: ['-p 1433,1521,3306,5432,…', '-sV', '--script=mysql-info,…'] },
+  { n: 'Acesso remoto (SSH, RDP, VNC)', s: 'SSH, Telnet, RDP e VNC com versão, chaves e algoritmos aceitos.', w: 'Auditar por onde a máquina aceita login remoto.', r: 3, o: ['-p 22,23,3389,5900', '-sV', '--script=ssh-hostkey,…'] },
   { n: 'Só listar alvos', s: 'Resolve e lista os alvos sem enviar pacotes.', w: 'Conferir o escopo antes de escanear.', r: 0, o: ['-sL'] },
+  { n: 'Descobrir hosts que bloqueiam ping', s: 'Descoberta por TCP SYN e ACK em portas comuns, para hosts que ignoram ICMP.', w: 'Quando "Descobrir hosts" acha poucas máquinas por causa do firewall.', r: 0, o: ['-sn', '-PS22,80,443,3389', '-PA80'] },
+  { n: 'Rota até o alvo', s: 'Descobre os hosts e mostra os roteadores no caminho até cada um, sem olhar portas.', w: 'Entender a topologia ou achar onde o tráfego é bloqueado.', r: 0, o: ['-sn', '--traceroute'] },
   { n: 'IPv6', s: 'Scan padrão com serviços, em IPv6.', w: 'Alvos IPv6 (-6).', r: 3, o: ['-sV', '-6'] },
   { n: 'Padrão + relatórios salvos', s: 'Scan padrão com motivo de cada estado e arquivos nos 3 formatos.', w: 'Quando o resultado precisa ser guardado ou entregue.', r: 3, o: ['-sV', '--reason', '-v', '-oA relatorio'] },
 ];
@@ -90,15 +107,15 @@ const PERFIS = [
 const GARANTIAS = [
   ['Sem shell', 'Executa o nmap instalado com uma lista de argumentos. Nada do que você digita vira comando de shell.'],
   ['Sem telemetria', 'O nscope não abre nenhuma conexão de rede própria. O único tráfego é o do nmap que você mandou rodar.'],
-  ['Nunca se eleva sozinho', 'SYN, UDP e detecção de SO pedem administrador. O nscope detecta, mostra na barra de título e bloqueia a execução com uma mensagem clara.'],
+  ['Sudo às claras', 'No Linux e no macOS o nscope se reabre com sudo ao iniciar e pede a senha no terminal. Se a senha falhar, abre como usuário comum, mostra isso na barra de título e bloqueia o que precisa de administrador. --sem-sudo pula a pergunta.'],
   ['Avisos antes de rodar', 'Privilégio, conflito entre opções, escopo e risco aparecem na tela do comando. Enter salta até a opção responsável.'],
   ['Honesto sem o nmap', 'Sem o nmap instalado, a interface monta comandos e diz como instalar. Nunca inventa resultado.'],
-  ['Relatório que não apaga nada', 's salva o resultado em Markdown, sem sobrescrever um arquivo que já existe.'],
+  ['Histórico da sessão', 'Cada scan fica na lista Execuções. s salva tudo numa pasta nscope-historico-<data>/, com índice, relatório, XML e a saída de cada execução. Com sudo, os arquivos continuam sendo seus.'],
 ];
 
 const TECLAS = [
-  ['Tab', 'trocar aba'], ['1', 'aba Alvo'], ['/', 'busca global'], ['j', 'descer'], ['k', 'subir'], ['y', 'copiar comando'],
-  ['r', 'executar'], ['c', 'cancelar'], ['o', 'só abertas'], ['s', 'salvar relatório'], ['?', 'ajuda'], ['q', 'sair'],
+  ['Tab', 'trocar aba'], ['1', 'aba Alvo'], ['5', 'aba Editar'], ['e', 'editar o texto'], ['/', 'busca global'], ['j', 'descer'], ['k', 'subir'],
+  ['y', 'copiar comando'], ['r', 'executar'], ['c', 'cancelar'], ['o', 'só abertas'], ['s', 'salvar histórico'], ['?', 'ajuda'], ['q', 'sair'],
 ];
 
 const NMAP = [
@@ -114,8 +131,9 @@ const INSTALAR = `git clone ${REPO}.git\ncd nscope\ncargo install --path . --loc
 const FICHA = [
   ['linguagem', 'Rust 1.88+, unsafe proibido'],
   ['interface', 'TUI em português, estilo lazygit, mouse opcional'],
-  ['cobertura', '~110 opções do nmap, 16 perfis, campo livre para flags raras'],
-  ['testes', 'snapshots de cada tela em 80×24 e 120×40, runner do nmap simulado'],
+  ['cobertura', '114 opções do nmap, 26 perfis, campo livre para flags raras'],
+  ['testes', 'snapshots de cada tela em 80×24 e 120×40, runner do nmap simulado, todos os exemplos da Ajuda conferidos'],
+  ['privilégios', 'abre com sudo no Linux e no macOS; --sem-sudo desliga'],
   ['release', 'Linux (musl), macOS e Windows, com SHA256SUMS, SBOM CycloneDX e atestado de build'],
   ['terminal', 'funciona com NO_COLOR e em terminais de 16 cores'],
   ['licença', 'MIT'],
@@ -175,7 +193,7 @@ const FICHA = [
 
         <div class="painel-col" aria-hidden="true">
           <ol class="abas-tui">
-            <li data-f="1">1 Alvo</li><li data-f="2">2 Perfis</li><li>3 Configurar</li><li data-f="3">4 Comando</li><li data-f="4">5 Execução</li><li data-f="5">6 Resultados</li>
+            <li data-f="1">1 Alvo</li><li data-f="2">2 Perfis</li><li>3 Configurar</li><li data-f="3">4 Comando</li><li>5 Editar</li><li data-f="4">6 Execução</li><li data-f="5">7 Resultados</li><li>8 Ajuda</li>
           </ol>
 
           <div class="box fase" data-f="1">
@@ -197,10 +215,11 @@ const FICHA = [
           </div>
 
           <div class="box fase" data-f="3">
-            <span class="box-t">Confirmação</span>
-            <p><span class="val">scanme.nmap.org</span> fica fora da sua rede privada. Você tem autorização por escrito para escanear este alvo?</p>
-            <p class="escolha"><span class="opt" data-opt="nao">[ Não ]</span><span class="opt" data-opt="sim">[ Sim ]</span></p>
-            <p class="dim">O padrão é Não. O projeto Nmap libera o scanme para testes, com moderação.</p>
+            <span class="box-t">Comando</span>
+            <p><span class="dim">Na prática</span> vai examinar <span class="val">scanme.nmap.org</span> e testar as 1000 portas mais comuns. Identifica o serviço e a versão de cada porta aberta.</p>
+            <p><code class="flag">-sV</code> pergunta ao serviço quem ele é: "nginx 1.18" em vez de só "http".</p>
+            <p><span class="dim">Visibilidade</span> alta · 1000 portas, detecção de versão</p>
+            <p class="ok">✔ Pronto para executar (r).</p>
           </div>
 
           <div class="box fase" data-f="4">
@@ -216,17 +235,17 @@ const FICHA = [
 
           <div class="box fase" data-f="5">
             <span class="box-t">Resultados</span>
-            <p class="dim">1 host ligado · 4 portas abertas</p>
+            <p class="dim">1 host ligado · 3 portas abertas</p>
+            <p>SO Linux <span class="dim">(pelos serviços)</span> · Ubuntu 14.04 LTS <span class="dim">(pelo banner do ssh)</span></p>
             <table class="portas">
               <thead><tr><th>PORTA</th><th>ESTADO</th><th>SERVIÇO</th></tr></thead>
               <tbody>
                 <tr><td>22/tcp</td><td class="ok">open</td><td>ssh</td></tr>
                 <tr><td>80/tcp</td><td class="ok">open</td><td>http</td></tr>
                 <tr><td>9929/tcp</td><td class="ok">open</td><td>nping-echo</td></tr>
-                <tr><td>31337/tcp</td><td class="ok">open</td><td>tcpwrapped</td></tr>
               </tbody>
             </table>
-            <p class="dim"><kbd>o</kbd> só abertas · <kbd>s</kbd> salva relatório Markdown</p>
+            <p class="dim"><kbd>o</kbd> só abertas · <kbd>s</kbd> salva o histórico da sessão</p>
           </div>
         </div>
 
@@ -246,17 +265,20 @@ const FICHA = [
     <section id="telas" class="sec" aria-labelledby="h-telas">
       <div class="caixa">
         <h2 id="h-telas" class="px">As telas do programa, rodando de verdade.</h2>
-        <p class="intro">Capturas do nscope contra scanme.nmap.org, o alvo de testes que o próprio projeto Nmap libera. As abas seguem a ordem do programa.</p>
+        <p class="intro">Capturas do nscope rodando num terminal de 100×30. O scan é contra scanme.nmap.org, o alvo de testes que o próprio projeto Nmap libera. As abas seguem a ordem do programa.</p>
 
         <div class="player px">
           <div class="abas-tui grande" role="tablist" aria-label="Telas do nscope">
             {TELAS.map((v, i) => (
-              <button type="button" role="tab" id={`tab-${v.id}`} aria-controls="tela-painel" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tela={v.id} data-t={v.t} data-d={v.d}>{i + 1} {v.aba}</button>
+              <button type="button" role="tab" id={`tab-${v.id}`} aria-controls="tela-painel" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tela={v.id} data-t={v.t} data-d={v.d}>{v.k} {v.aba}</button>
             ))}
           </div>
           <div id="tela-painel" class="box tela" role="tabpanel" aria-labelledby="tab-alvo">
             {TELAS.map((v, i) => (
-              <img src={`${MIDIA}/tela-${v.id}.webp`} alt={`Tela ${v.aba} do nscope: ${v.d}`} width="1280" height="720" loading={i ? 'lazy' : 'eager'} data-img={v.id} class={i === 0 ? 'on' : ''} />
+              <picture data-img={v.id} class={i === 0 ? 'on' : ''}>
+                <source media="(max-width: 640px)" srcset={`${MIDIA}/tela-${v.id}-m.webp`} />
+                <img src={`${MIDIA}/tela-${v.id}.webp`} alt={`Tela ${v.aba} do nscope: ${v.d}`} width="1600" height="900" loading={i ? 'lazy' : 'eager'} decoding="async" />
+              </picture>
             ))}
           </div>
           <div class="legenda" aria-live="polite">
@@ -300,8 +322,8 @@ const FICHA = [
           <div class="box">
             <span class="box-t">Avisos e problemas (1)</span>
             <p class="warn">⚠ -O precisa de administrador.</p>
-            <p>O nscope detecta isso antes de rodar e bloqueia a execução até você abrir o terminal como administrador. Ele nunca pede a senha nem se eleva por conta própria.</p>
-            <p class="dim">No Linux e no macOS: <code>sudo "$(command -v nscope)"</code></p>
+            <p>No Linux e no macOS o nscope já abre com sudo e pede a senha. Se ele estiver rodando como usuário comum (senha recusada ou <code>--sem-sudo</code>), o aviso aparece aqui e a execução fica bloqueada. Enter salta até a opção responsável.</p>
+            <p class="dim">Para mexer no comando como texto, a aba Editar (5) lê cada tecla e explica cada parte embaixo.</p>
           </div>
         </div>
       </div>
@@ -310,7 +332,7 @@ const FICHA = [
     <!-- PERFIS -->
     <section id="perfis" class="sec" aria-labelledby="h-perfis">
       <div class="caixa">
-        <h2 id="h-perfis" class="px">16 perfis prontos, do discreto ao barulhento.</h2>
+        <h2 id="h-perfis" class="px">26 perfis prontos, do discreto ao barulhento.</h2>
         <p class="intro">Um perfil aplica um conjunto de opções e mantém os alvos. A barra mostra a visibilidade estimada, um número didático declarado no código e conferido por teste.</p>
 
         <div class="perfis px">
@@ -351,16 +373,16 @@ const FICHA = [
       <div class="caixa seg">
         <div>
           <h2 id="h-seg" class="px">Nada sai para a rede sem você ver antes.</h2>
-          <p class="intro">Alvo fora da rede privada abre uma confirmação, e o botão que vem marcado é Não. Teste aqui:</p>
+          <p class="intro">Na aba Alvo, todo alvo fora da rede local ganha um aviso amarelo logo abaixo da validação. Nomes também contam, menos scanme.nmap.org, localhost e domínios de teste. Teste aqui:</p>
 
           <div class="box dialogo px" role="group" aria-labelledby="dlg-t">
-            <span class="box-t" id="dlg-t">Confirmar alvo</span>
-            <p><span class="val">8.8.8.8</span> fica fora da sua rede privada. Você tem autorização por escrito para escanear este alvo?</p>
+            <span class="box-t" id="dlg-t">O que escanear</span>
+            <label class="campo alvo-campo"><span class="dim">Alvos</span> <input type="text" value="8.8.8.8" spellcheck="false" autocomplete="off" aria-label="Alvo para testar" data-alvo-in /></label>
+            <p class="alvo-res" aria-live="polite" data-alvo-res></p>
             <p class="escolha">
-              <button type="button" class="opt sel" data-dlg="nao">[ Não ]</button>
-              <button type="button" class="opt" data-dlg="sim">[ Sim ]</button>
+              {['8.8.8.8', '192.168.0.0/24', 'scanme.nmap.org', 'empresa.com.br'].map((a) => <button type="button" class="opt" data-alvo-ex={a}>{a}</button>)}
             </p>
-            <p class="dlg-res dim" aria-live="polite" data-dlg-res>Enter confirma a opção marcada.</p>
+            <p class="dim">A regra é a mesma do programa (src/nmap/analyze.rs). Nada sai desta página.</p>
           </div>
         </div>
 
@@ -459,6 +481,7 @@ const FICHA = [
   /* cores do TUI */
   .ns .ok { color: var(--prog); }
   .ns .warn { color: var(--warn); }
+  .ns .err { color: var(--err); }
   .ns .dim { color: var(--tx3); }
   .ns .flag { color: var(--flag); }
   .ns .prog { color: var(--prog); font-weight: 700; }
@@ -577,8 +600,9 @@ const FICHA = [
   .abas-tui.grande button:hover { color: var(--ice); }
   .abas-tui.grande button[aria-selected="true"] { background: var(--sky2); color: var(--bg); font-weight: 700; }
   .tela { padding: 0; background: #0a1628; display: grid; }
-  .tela img { grid-area: 1 / 1; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; opacity: 0; transition: opacity .5s cubic-bezier(.16, 1, .3, 1); }
-  .tela img.on { opacity: 1; }
+  .tela picture { grid-area: 1 / 1; display: block; opacity: 0; transition: opacity .5s cubic-bezier(.16, 1, .3, 1); }
+  .tela picture.on { opacity: 1; }
+  .tela img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
   .legenda { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 18px; max-width: 900px; }
   .legenda b { font-weight: 600; color: var(--ice); }
   .legenda span { color: var(--tx2); }
@@ -615,8 +639,12 @@ const FICHA = [
 
   /* segurança */
   .seg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 72px; align-items: start; }
-  .dialogo { max-width: 520px; border-color: var(--warn); }
-  .dialogo .box-t { color: var(--warn); }
+  .dialogo { max-width: 560px; }
+  .alvo-campo { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
+  .alvo-campo input { flex: 1; min-width: 0; min-height: 40px; padding: 4px 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--sky); font: inherit; font-size: 16px; }
+  .alvo-campo input:focus-visible { outline: 2px solid var(--sky2); outline-offset: 1px; }
+  .alvo-res { min-height: 3.2em; font-family: var(--mono); }
+  .dialogo .escolha { flex-wrap: wrap; gap: 4px 10px; font-weight: 500; font-size: 14px; }
   .dialogo .opt { cursor: pointer; min-height: 40px; }
   .dialogo .opt:hover:not(.sel) { color: var(--ice); }
   .garantias { margin: 8px 0 0; display: grid; gap: 26px; }
@@ -710,6 +738,10 @@ const FICHA = [
     .cmd-t .dim { display: none; }
     .tbtn { padding: 0 8px; font-size: 12px; }
     .intro { margin-bottom: 36px; font-size: 16.5px; }
+    .tela { background: #0b1220; align-items: start; }
+    .tela img { aspect-ratio: auto; }
+    .abas-tui.grande { font-size: 13px; margin-bottom: 18px; }
+    .abas-tui.grande button { padding: 6px 8px; min-height: 40px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1094,15 +1126,43 @@ const FICHA = [
   seletor('[data-ped]', 'data-ped', '[data-info]', 'data-info');
   seletor('[data-perfil]', 'data-perfil', '[data-pinfo]', 'data-pinfo');
 
-  /* ---------- confirmação de alvo ---------- */
-  const res = $('[data-dlg-res]');
-  $$('[data-dlg]').forEach((b) => b.addEventListener('click', () => {
-    $$('[data-dlg]').forEach((x) => x.classList.toggle('sel', x === b));
-    res.textContent = b.dataset.dlg === 'nao'
-      ? 'Cancelado. Nenhum pacote saiu.'
-      : 'Confirmado. No programa, o scan começaria agora. Só confirme com autorização por escrito.';
-    res.className = 'dlg-res ' + (b.dataset.dlg === 'nao' ? 'ok' : 'warn');
-  }));
+  /* ---------- aviso de alvo fora da rede local (mesma regra de is_safe_target) ---------- */
+  const SEGURAS = ([[10 << 24, 8], [172 << 24 | 16 << 16, 12], [192 << 24 | 168 << 16, 16], [127 << 24, 8], [169 << 24 | 254 << 16, 16], [192 << 24 | 2 << 8, 24], [198 << 24 | 51 << 16 | 100 << 8, 24], [203 << 24 | 113 << 8, 24]] as const).map(([a, b]) => [a >>> 0, b] as const);
+  const ip4 = (t: string) => { const p = t.split('.').map(Number); return p.length === 4 && p.every((n) => Number.isInteger(n) && n >= 0 && n <= 255) ? ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0 : null; };
+  function faixa4(t: string): [number, number] | null {
+    const [h, m] = t.split('/');
+    const r = h.match(/^(\d+\.\d+\.\d+\.)(\d+)-(\d+)$/);
+    if (r) { const lo = ip4(r[1] + r[2]), hi = ip4(r[1] + r[3]); return lo !== null && hi !== null && lo <= hi ? [lo, hi] : null; }
+    const base = ip4(h); if (base === null) return null;
+    if (m === undefined) return [base, base];
+    const bits = Number(m); if (!Number.isInteger(bits) || bits < 0 || bits > 32) return null;
+    const mask = bits ? (~0 << (32 - bits)) >>> 0 : 0;
+    return [(base & mask) >>> 0, (base | ~mask) >>> 0];
+  }
+  function segura(t: string) {
+    const l = t.toLowerCase();
+    if (l.includes(':')) return l === '::1' || /^(fe80|fc|fd)/.test(l);
+    const f = faixa4(l);
+    if (f) return SEGURAS.some(([b, bits]) => { const fim = (b | (0xffffffff >>> bits)) >>> 0; return f[0] >= b && f[1] <= fim; });
+    const host = l.split('/')[0];
+    return host === 'scanme.nmap.org' || host === 'localhost' || ['.test', '.localhost', '.example', '.invalid', '.local'].some((s) => host.endsWith(s));
+  }
+  const alvoIn = $('[data-alvo-in]') as HTMLInputElement, alvoRes = $('[data-alvo-res]');
+  function confereAlvo() {
+    const lista = alvoIn.value.split(/[\s,]+/).filter(Boolean);
+    const bad = lista.filter((t) => /^[\d.\/-]+$/.test(t) && !faixa4(t));
+    if (!lista.length) { alvoRes.innerHTML = '<span class="dim">Um IP, um nome de máquina ou uma rede inteira.</span>'; return; }
+    if (bad.length) { alvoRes.innerHTML = `<span class="err">✘ alvo inválido: ${bad[0].replace(/[<&]/g, '')}</span>`; return; }
+    const fora = lista.filter((t) => !segura(t));
+    const ok = `<span class="ok">✔ ${lista.length} ${lista.length === 1 ? 'alvo válido' : 'alvos válidos'}</span>`;
+    alvoRes.innerHTML = fora.length
+      ? `${ok}<br><span class="warn">⚠ Fora da rede local (${fora.join(', ').replace(/[<&]/g, '')}): só escaneie com autorização do responsável.</span>`
+      : `${ok}<br><span class="dim">Enter edita · Del limpa · ↓ mais opções de alvo</span>`;
+    $$('[data-alvo-ex]').forEach((b) => b.classList.toggle('sel', b.dataset.alvoEx === alvoIn.value.trim()));
+  }
+  alvoIn.addEventListener('input', confereAlvo);
+  $$('[data-alvo-ex]').forEach((b) => b.addEventListener('click', () => { alvoIn.value = b.dataset.alvoEx!; confereAlvo(); }));
+  confereAlvo();
 
   /* ---------- teclado: as teclas do TUI funcionam na página ---------- */
   const caps = new Map($$('[data-k]').map((k) => [k.dataset.k!, k]));

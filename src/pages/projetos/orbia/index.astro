@@ -9,14 +9,17 @@ import Base from '../../../layouts/Base.astro';
   decoração de fundo. O logo (Saturno com anel a -22°) abre o topo; o scroll põe as quatro IAs
   em órbita e encolhe o planeta até ele virar o logo da tela inicial do app.
   As "gravações" são a interface refeita em HTML a partir do canvas de rascunhos do projeto,
-  animadas com cursor, digitação e zoom de câmera. As capturas vêm do README do repositório.
+  animadas com cursor, digitação e zoom de câmera. As capturas antigas vêm do README do
+  repositório. As da seção Novidades são a interface do app (src/main.ts e style.css da 1.2.2)
+  rodando no navegador com o backend Tauri simulado e conversas de exemplo; cada uma tem um
+  recorte -m, tirado com a janela em 860 px, que entra no lugar no celular.
 */
 
 const BASE = import.meta.env.BASE_URL;
 const MIDIA = `${BASE}projetos/orbia`;
 const REPO = 'https://github.com/PirataZang/orbia';
 const RELEASE = `${REPO}/releases/latest`;
-const VERSAO = '1.2.0';
+const VERSAO = '1.2.2';
 const titulo = 'Orbia · converse com as IAs do seu computador';
 const descricao = 'App de desktop para Linux e Windows que acha o Ollama, o Claude Code, o Gemini CLI e o Codex instalados e abre a conversa numa tela de chat, sem chave de API e sem conta.';
 
@@ -41,22 +44,24 @@ const CAPITULOS = ['Anexa a foto', 'A resposta chega formatada', 'Copia o comand
 const COMANDO = 'magick praia.jpg -resize 1920x1080^ \\\n  -gravity center -extent 1920x1080 fundo.jpg';
 
 const EXTRAS = [
-  ['Imagens', 'Entram pelo clipe, arrastando para a janela ou colando com Ctrl+V, nas IAs que aceitam imagem.'],
-  ['Menu /', 'Numa conversa com o Claude, digitar / lista as suas skills e comandos, com a descrição de cada um.'],
+  ['Anexos', 'Imagens, PDF, Word, Excel e código entram pelo clipe, arrastando para a janela ou colando com Ctrl+V.'],
+  ['Menu /', 'Digitar / lista as skills e comandos do Claude, ou as skills do Orbia numa conversa com o Ollama.'],
   ['Raciocínio', 'Com o Claude e os modelos do Ollama que pensam, o raciocínio aparece recolhido acima da resposta.'],
   ['Tela cheia', 'Clicar numa imagem da conversa abre ela ocupando a tela; as setas passam para as outras.'],
 ];
 
 const CONFIG = [
-  ['Claude', 'Modelo e esforço padrão, de low a max. Uma instrução extra só para as conversas no Orbia. Skills, plugins, MCPs e as regras do ~/.claude/CLAUDE.md. As mudanças valem também no terminal, e o Orbia guarda uma cópia .bak antes de salvar um arquivo.'],
-  ['Ollama', 'Detalhes de cada modelo, pensar antes de responder (com níveis no gpt-oss), instrução de sistema, temperatura e tamanho do contexto. Nas opções avançadas: tamanho máximo da resposta, tempo na memória, semente, top-k, top-p, min-p, penalidade de repetição e resposta em JSON.'],
+  ['Claude', 'Modelo, esforço e modo padrão das conversas novas. Uma instrução extra só para as conversas no Orbia. Skills, plugins, MCPs e as regras do ~/.claude/CLAUDE.md. As mudanças valem também no terminal, e o Orbia guarda uma cópia .bak antes de salvar um arquivo.'],
+  ['Ollama', 'Detalhes de cada modelo, pensar antes de responder (com níveis no gpt-oss), instrução de sistema, temperatura e tamanho do contexto. Nas opções avançadas: tamanho máximo da resposta, tempo na memória, semente, top-k, top-p, min-p, penalidade de repetição e resposta em JSON. E a aba Skills, com as skills do Orbia para os modelos locais.'],
   ['Codex', 'Esforço padrão. O Codex roda em sandbox somente leitura.'],
+  ['Conta', 'Em todas as IAs: mostra se há login e com qual conta. Entra e sai do Claude, do Codex e do Ollama sem abrir o terminal.'],
 ];
 
 const DADOS = [
   'Cada conversa é um arquivo JSON na pasta de dados do app e só some quando você apaga.',
-  'Os CLIs rodam numa pasta vazia, uma por conversa, nunca na sua pasta pessoal. As imagens anexadas são copiadas para lá.',
-  'O Claude Code e o Gemini rodam no modo padrão, que recusa sozinho as ações que pediriam aprovação.',
+  'Os CLIs rodam numa pasta vazia, uma por conversa, nunca na sua pasta pessoal. Os arquivos anexados são copiados para lá.',
+  'O Claude roda no modo que você escolher. O padrão, Executar, mexe só na pasta da conversa e recusa comandos que pediriam permissão. O Pass, que libera tudo, pede confirmação antes de ligar. O Gemini roda no modo padrão.',
+  'A conversa é gravada durante a resposta. Se o app fechar no meio, nada se perde, e o Claude lembra do que perguntou e do que você respondeu.',
   'Com o Ollama, tudo fica no computador. Com Claude Code, Gemini CLI e Codex, a mensagem vai para a conta que você já usa no terminal.',
   'Toda resposta passa pelo DOMPurify antes de virar HTML, e a CSP do app bloqueia scripts e imagens de fora.',
 ];
@@ -68,6 +73,14 @@ const STACK = [
   ['Fontes', 'Sora, Inter e JetBrains Mono, embutidas no app. Nada é carregado da internet.'],
 ];
 
+const NOVIDADES = [
+  { id: 'perguntas', h: 1125, mh: 634, t: 'Perguntas do Claude em cartões', d: 'Quando o Claude pergunta algo no meio da resposta, as opções aparecem para clicar, com um campo para outra resposta e um botão para pular. Com várias perguntas, elas vêm uma por vez, em passos, e escolher uma opção já leva à próxima. Pergunta e resposta ficam salvas na conversa.', alt: 'Conversa com o Claude: um cartão com a pergunta 2 de 4, "Com que frequência o backup deve rodar?", e três opções para clicar' },
+  { id: 'plano', h: 1125, mh: 958, t: 'Modo Planejar', d: 'O Claude só lê e monta um plano. O plano chega num cartão com Executar o plano e Continuar planejando, e um campo para dizer o que mudar. Ao executar, a conversa passa para o modo Executar.', alt: 'Modo Planejar: a caixa de mensagem amarela e um cartão com o plano para organizar a pasta Downloads e os botões Executar o plano e Continuar planejando' },
+  { id: 'modos', h: 1125, mh: 913, t: 'Quatro modos, uma cor para cada', d: 'Executar (azul, o padrão), Planejar (amarelo), Auto (ciano) e Pass (vermelho). Troca pelo botão ao lado do ⌘, pelo painel ⌘ ou com Shift+Tab, como no terminal. O Pass pede confirmação antes de ligar. No mesmo painel, o esforço já vem marcado com o nível configurado no seu Claude Code.', alt: 'Painel ⌘ aberto: modelo, os quatro modos com Planejar marcado e o trilho de esforço com high marcado como padrão do Claude Code' },
+  { id: 'arquivos', h: 1125, mh: 908, t: 'Qualquer arquivo no clipe', d: 'Além de imagens: PDF, Word, PowerPoint, Excel, LibreOffice, texto e código, até 25 MB cada. O Orbia extrai o texto e manda junto da mensagem, então até um modelo local do Ollama lê o conteúdo.', alt: 'Conversa com o llama3.2-vision: um PDF e uma planilha anexados e a resposta com uma tabela comparando as metas' },
+  { id: 'conta', h: 1125, mh: 384, t: 'Login sem abrir o terminal', d: 'A aba Conta mostra se cada IA está com login e com qual conta. Entra e sai do Claude (pela assinatura ou pelo Console), do Codex e do Ollama, e aceita o código que a página de login mostra.', alt: 'Configurações do Claude, aba Conta: com login, a conta, o plano Max e a forma de login, com os botões Trocar de conta, Entrar com o Console e Sair' },
+  { id: 'skills', h: 1125, mh: 1267, t: 'Skills para o Ollama', d: 'Crie e edite skills no mesmo formato das do Claude, ou copie as suas de ~/.claude/skills. /nome no começo da mensagem aplica a skill, ou ela fica sempre ativa num modelo.', alt: 'Configurações do qwen3, aba Skills: três skills do Orbia, uma sempre ativa, e duas skills do Claude Code para copiar' },
+];
 const CAPTURAS = [
   { src: 'conversa.webp', w: 1280, h: 900, alt: 'Conversa com o llama3.2-vision no tema Roxo: uma foto de praia anexada, a resposta em Markdown e um bloco de código bash', leg: 'Conversa com o llama3.2-vision, com foto anexada e bloco de código.' },
   { src: 'inicio.webp', w: 1280, h: 800, alt: 'Primeira abertura: cartões com as IAs encontradas e as etiquetas aceita imagens, local e sua conta', leg: 'Primeira abertura: escolha com quem conversar.' },
@@ -122,6 +135,7 @@ const praia = `<svg class="praia" viewBox="0 0 220 140" aria-hidden="true"><rect
       <a class="marca" href="#topo"><svg class="lg" aria-hidden="true"><use href="#ob-logo" /></svg>orbia</a>
       <div class="nav-links">
         <a href="#conversa">Conversa</a>
+        <a href="#novidades">Novidades</a>
         <a href="#capturas">Capturas</a>
         <a href="#temas">Temas</a>
         <a href="#baixar">Baixar</a>
@@ -333,17 +347,43 @@ O `^` faz a imagem cobrir a tela inteira antes do corte.</pre>
       </div>
     </section>
 
+    <!-- NOVIDADES da 1.2: capturas novas, com recorte no celular -->
+    <section id="novidades" class="sec">
+      <div class="caixa">
+        <header class="cab" data-rv>
+          <h2>O que chegou na versão 1.2.</h2>
+          <p>Capturas da interface do Orbia {VERSAO} com conversas de exemplo. Clique numa imagem para ver em tela cheia.</p>
+        </header>
+        <div class="novos">
+          {NOVIDADES.map((n, i) => (
+            <article class="novo" data-rv>
+              <div class="novo-txt">
+                <h3>{n.t}</h3>
+                <p>{n.d}</p>
+              </div>
+              <button type="button" class="foto-btn" data-abre={i} aria-label={`Abrir em tela cheia: ${n.t}`}>
+                <picture>
+                  <source media="(max-width: 640px)" srcset={`${MIDIA}/${n.id}-m.webp`} width="1000" height={n.mh} />
+                  <img src={`${MIDIA}/${n.id}.webp`} alt={n.alt} width="1600" height={n.h} loading="lazy" decoding="async" />
+                </picture>
+              </button>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
     <!-- CAPTURAS reais do README -->
     <section id="capturas" class="sec">
       <div class="caixa">
         <header class="cab" data-rv>
-          <h2>As capturas do repositório.</h2>
+          <h2>Mais capturas, do README.</h2>
           <p>Conversas de exemplo, as mesmas do README. Clique numa imagem para ver em tela cheia; outro clique mostra o tamanho real.</p>
         </header>
         <div class="galeria">
           {CAPTURAS.map((c, i) => (
             <figure class:list={['foto', { grande: i === 0 }]} data-rv>
-              <button type="button" class="foto-btn" data-abre={i} aria-label={`Abrir em tela cheia: ${c.leg}`}>
+              <button type="button" class="foto-btn" data-abre={NOVIDADES.length + i} aria-label={`Abrir em tela cheia: ${c.leg}`}>
                 <img src={`${MIDIA}/${c.src}`} alt={c.alt} width={c.w} height={c.h} loading="lazy" decoding="async" />
               </button>
               <figcaption>{c.leg}</figcaption>
@@ -386,7 +426,7 @@ O `^` faz a imagem cobrir a tela inteira antes do corte.</pre>
         <dl class="config" data-rv>
           {CONFIG.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}
         </dl>
-        <p class="nota-cmd" data-rv>Durante a conversa, o botão <kbd>⌘</kbd> ao lado do clipe troca o modelo e o esforço daquela conversa e roda <code>/compact</code> e <code>/context</code> com um clique. Com o Claude, o rodapé da barra lateral mostra quanto do plano já foi usado na sessão e na semana.</p>
+        <p class="nota-cmd" data-rv>Durante a conversa, o botão <kbd>⌘</kbd> ao lado do clipe troca o modelo, o modo e o esforço daquela conversa e roda <code>/compact</code> e <code>/context</code> com um clique. Com o Claude, o rodapé da barra lateral mostra quanto do plano já foi usado na sessão e na semana.</p>
       </div>
     </section>
 
@@ -683,6 +723,12 @@ O `^` faz a imagem cobrir a tela inteira antes do corte.</pre>
   .extras dd, .config dd, .stack dd { margin: 0; color: var(--tx2); font-size: 16px; }
 
   /* capturas */
+  .novos { display: flex; flex-direction: column; gap: 96px; }
+  .novo { display: flex; flex-direction: column; gap: 28px; }
+  .novo-txt { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px 48px; align-items: start; }
+  .novo-txt h3 { font: 600 clamp(24px, 2.4vw, 30px)/1.2 Sora, sans-serif; margin: 0; }
+  .novo-txt p { margin: 0; color: var(--tx2); font-size: 17px; max-width: 60ch; }
+  @media (max-width: 900px) { .novos { gap: 64px; } .novo { gap: 20px; } .novo-txt { grid-template-columns: 1fr; } }
   .galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
   .foto { margin: 0; display: flex; flex-direction: column; gap: 14px; }
   .foto.grande { grid-column: 1 / -1; }
