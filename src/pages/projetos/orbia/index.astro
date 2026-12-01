@@ -100,13 +100,8 @@ const ICO = {
 const praia = `<svg class="praia" viewBox="0 0 220 140" aria-hidden="true"><rect width="220" height="140" fill="oklch(0.78 0.08 60)"/><rect width="220" height="62" fill="oklch(0.83 0.07 75)"/><circle cx="150" cy="66" r="18" fill="oklch(0.92 0.1 85)"/><rect y="70" width="220" height="34" fill="oklch(0.55 0.08 230)"/><rect y="104" width="220" height="36" fill="oklch(0.82 0.05 80)"/></svg>`;
 ---
 
-<Base title={titulo} description={descricao}>
+<Base title={titulo} description={descricao} image={`${MIDIA}/og.jpg`}>
   <Fragment slot="head">
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={titulo} />
-    <meta property="og:description" content={descricao} />
-    <meta property="og:image" content={`${MIDIA}/og.jpg`} />
-    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0f0d15" />
     <link rel="icon" type="image/svg+xml" href={`${MIDIA}/icone.svg`} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

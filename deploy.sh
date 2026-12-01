@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 
 DIST_DEST="$(pwd)/dist"
 VITE_BASE_URL="$(grep -E '^VITE_BASE_URL=' .env 2>/dev/null | cut -d= -f2- || true)"
-VITE_BASE_URL="${VITE_BASE_URL:-/portfolio}"
+VITE_BASE_URL="${VITE_BASE_URL:-}"
 
 docker build --target build --build-arg VITE_BASE_URL="$VITE_BASE_URL" -t portfolio-build .
 

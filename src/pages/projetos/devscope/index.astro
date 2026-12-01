@@ -112,13 +112,8 @@ const FEITO = [
 const CAPITULOS = ['Lista e filtro', 'Git e diff', 'Segredos mascarados', 'Subir um container', 'Temas'];
 ---
 
-<Base title={titulo} description={descricao}>
+<Base title={titulo} description={descricao} image={`${MIDIA}/capa.webp`}>
   <Fragment slot="head">
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={titulo} />
-    <meta property="og:description" content={descricao} />
-    <meta property="og:image" content={`${MIDIA}/capa.webp`} />
-    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b0e13" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

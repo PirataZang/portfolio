@@ -1,41 +1,70 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import { loadEnv } from 'vite';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+
+/*
+  O Astro só põe na CSP o hash dos scripts que ele processa; os <script is:inline>
+  saem do jeito que estão no fonte e ficariam bloqueados. Então o hash deles é
+  calculado aqui, direto dos .astro. scripts/check-csp.mjs confere no build.
+*/
+const inlineHashes = readdirSync('src', { recursive: true })
+  .filter((f) => f.endsWith('.astro'))
+  .flatMap((f) => [...readFileSync(`src/${f}`, 'utf8').matchAll(/<script is:inline>([\s\S]*?)<\/script>/g)])
+  .map(([, corpo]) => `sha256-${createHash('sha256').update(corpo).digest('base64')}`);
 
 /*
   astro.config.mjs roda fora do pipeline do Vite, então .env não cai sozinho
-  em process.env aqui — precisa do loadEnv manual (forma documentada da
-  Astro). VITE_BASE_URL fica vazia em dev (base '/') e vira '/portfolio' (ou
-  o path que o nginx da VPS reservar) só em produção.
+  em process.env aqui — precisa do loadEnv manual. VITE_BASE_URL vazia = raiz
+  do domínio (produção em igorfronza.dev). Só preencha se o site voltar a
+  morar num subcaminho.
 */
 const { VITE_BASE_URL } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), '');
-
-/*
-  import.meta.env.BASE_URL nas páginas é o valor de `base` cru, sem barra
-  final adicionada por Astro — sem essa normalização, "/portfolio" vira
-  "/portfoliofavicon.svg" colado.
-*/
 const base = VITE_BASE_URL ? `/${VITE_BASE_URL.replace(/^\/|\/$/g, '')}/` : '/';
 
 export default defineConfig({
+  site: 'https://igorfronza.dev',
   base,
+  /*
+    CSP numa <meta> por página, com o hash de cada <script> e <style> que o
+    Astro emite (inclusive is:inline). Atributos style="" continuam liberados
+    só em style-src-attr: as páginas usam muito estilo inline, e atributo não
+    executa código. frame-ancestors não vale em <meta>; vai no nginx.conf.
+    Checagem: `node scripts/check-csp.mjs` depois do build.
+  */
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self' https://fonts.gstatic.com",
+        "media-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-src 'none'",
+        'upgrade-insecure-requests',
+      ],
+      scriptDirective: { resources: ["'self'"], hashes: inlineHashes },
+      styleDirective: {
+        resources: ["'self'", 'https://fonts.googleapis.com', { resource: "'unsafe-inline'", kind: 'attribute' }],
+      },
+    },
+  },
   server: {
-    // 0.0.0.0 e não localhost: sem isso o servidor só escuta dentro do
-    // container e o bind de porta do docker não alcança. Vale para `dev` e
-    // para `preview`, então o --host do package.json vira redundante.
+    // 0.0.0.0: sem isso o servidor só escuta dentro do container
     host: '0.0.0.0',
     port: 4322,
   },
   vite: {
     plugins: [tailwindcss()],
     server: {
-      // needed for hot reload through the docker bind mount
+      // hot reload pelo bind mount do docker
       watch: { usePolling: true },
-      // túnel ngrok: o vite recusa Host header desconhecido (anti DNS rebinding)
-      allowedHosts: [
-        'dish-starving-endorse.ngrok-free.dev',
-        '.trycloudflare.com',
-      ],
+      // túnel ngrok/cloudflare: o vite recusa Host header desconhecido
+      allowedHosts: ['dish-starving-endorse.ngrok-free.dev', '.trycloudflare.com'],
     },
   },
 });

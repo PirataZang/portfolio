@@ -1,23 +1,20 @@
 ---
 /*
-  O CSS do Font Awesome entra por aqui, e não por um @import dentro do
-  <style is:global> lá embaixo: aninhado, o Vite não reescreve os url() das
-  webfonts nem as emite, e todo ícone do portfolio virava caixinha.
+  <head> comum: título, descrição, canonical e Open Graph de toda página.
+  URLs absolutas saem de `site` no astro.config, que é o que buscador e
+  preview de link exigem. Cada página só passa o que é dela.
 */
-import '@fortawesome/fontawesome-free/css/all.min.css';
-
 interface Props {
-  title?: string;
-  description?: string;
-  /* contrato de direção de uma demo; sai como comentário HTML no topo do body */
-  contrato?: string;
+  title: string;
+  description: string;
+  /* caminho da imagem de prévia; sem ela, vale a da home */
+  image?: string;
+  imageAlt?: string;
 }
 
-const {
-  title = 'Portfolio Sites',
-  description = 'Coleção de sites de portfólio.',
-  contrato,
-} = Astro.props;
+const { title, description, image = `${import.meta.env.BASE_URL}img/og/home.jpg`, imageAlt = title } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const img = new URL(image, Astro.site).href;
 ---
 
 <!doctype html>
@@ -25,13 +22,23 @@ const {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
+    <meta name="author" content="Igor Fronza" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Igor Fronza" />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={img} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
   </head>
   <body class="min-h-dvh font-sans antialiased">
-    {contrato && <Fragment set:html={`<!--\n${contrato}\n-->`} />}
     <slot />
   </body>
 </html>
